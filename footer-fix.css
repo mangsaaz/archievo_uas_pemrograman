@@ -1,0 +1,14 @@
+/* Footer alignment */
+.bottom-info{position:fixed;z-index:5;bottom:0;left:0;right:0;height:35px;padding:0 5.5%;display:flex;align-items:center;justify-content:space-between;color:rgba(255,255,255,.62);font-size:9px;gap:20px;background:transparent;line-height:1.2}
+.bottom-info .copyright{position:relative;margin:0;text-align:left;white-space:nowrap;transition:left .7s cubic-bezier(.22,.8,.2,1),right .7s cubic-bezier(.22,.8,.2,1)}
+.bottom-info .footer-links{display:flex;align-items:center;gap:24px;white-space:nowrap;transition:opacity .55s ease}
+.bottom-info a{color:rgba(255,255,255,.75);margin:0;text-decoration:none}
+.bottom-info a:hover{color:#72e0b5}
+
+/* Saat panel fitur / cara kerja / tentang terbuka, copyright pindah ke sisi kanan kotak form. */
+@media(min-width:651px){
+  body.panel-open .bottom-info .copyright{left:auto;right:calc(50% - 235px)}
+  body.panel-open .bottom-info .footer-links{opacity:0;pointer-events:none}
+}
+
+@media(max-width:650px){.bottom-info{position:relative;height:auto;padding:13px 20px;display:flex;align-items:flex-start;flex-direction:column;gap:4px;background:#102638;line-height:1.8}.bottom-info .footer-links{gap:18px}.bottom-info span:last-child{display:flex}}

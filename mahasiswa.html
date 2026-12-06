@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Mahasiswa — Archievo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><i></i><i></i><i></i> archievo</div>
+    <small>Menu mahasiswa</small>
+    <nav class="nav" id="side-nav">
+      <a href="#dashboard" data-view="dashboard" class="active"><span>▦</span> Dashboard</a>
+      <a href="#profil" data-view="profil"><span>♙</span> Profil Saya</a>
+      <a href="#prestasi" data-view="prestasi"><span>★</span> Prestasi</a>
+      <a href="#organisasi" data-view="organisasi"><span>◈</span> Organisasi</a>
+      <a href="#pelatihan" data-view="pelatihan"><span>✎</span> Pelatihan</a>
+      <a href="#portofolio" data-view="portofolio"><span>◎</span> Portofolio Saya</a>
+      <a href="#notifikasi" data-view="notifikasi"><span>✉</span> Notifikasi <span class="count hidden" id="notif-count">0</span></a>
+    </nav>
+    <button class="btn ghost logout" id="logout-btn" type="button">← Logout</button>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="page-title">Dashboard</h1>
+        <p class="greeting" id="greeting">Memuat…</p>
+      </div>
+      <div class="actions" id="quick-actions"></div>
+    </div>
+    <div id="view-host"></div>
+  </main>
+</div>
+
+<script src="api-client.js"></script>
+<script src="mahasiswa.js"></script>
+</body>
+</html>

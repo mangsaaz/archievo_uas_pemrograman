@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Archievo — Student Achievement & Portfolio System" />
+  <title>Archievo — Student Achievement & Portfolio System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="footer-fix.css" />
+</head>
+<body>
+  <div class="background-scene" aria-hidden="true">
+    <div class="photo-track">
+      <div class="bg-photo photo-1"></div><div class="bg-photo photo-2"></div><div class="bg-photo photo-3"></div><div class="bg-photo photo-4"></div><div class="bg-photo photo-5"></div>
+    </div>
+    <div class="shade"></div><div class="grain"></div>
+  </div>
+
+  <header class="site-header">
+    <a class="institution-brand" href="#top" aria-label="UIN Jakarta dan Archievo">
+      <img src="asset gambar/LOGO_UIN.png" alt="Logo UIN Jakarta" />
+      <span class="brand-divider"></span>
+      <span class="archievo-mark"><i></i><i></i><i></i></span>
+      <span class="archievo-name">archievo<small>STUDENT PORTFOLIO SYSTEM</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Navigasi utama">
+      <a href="#fitur" data-panel="fitur">Fitur</a><a href="#cara-kerja" data-panel="cara-kerja">Cara Kerja</a><a href="#tentang" data-panel="tentang">Tentang</a>
+      <button class="language" type="button"><span>◎</span> ID</button>
+    </nav>
+    <button class="mobile-menu" aria-label="Buka navigasi">☰</button>
+  </header>
+
+  <main id="top">
+    <div class="page-intro">
+      <p class="overline"><span></span> Fakultas Sains dan Teknologi</p>
+      <h1>Catat pencapaian.<br /><em>Bangun masa depan.</em></h1>
+      <p class="intro-text">Satu ruang terpercaya untuk menyimpan, memverifikasi, dan membagikan perjalanan akademikmu.</p>
+    </div>
+
+    <section class="info-panel" id="info-panel" aria-live="polite">
+      <p class="panel-kicker">ARCHIEVO / <span id="panel-index">Fitur</span></p>
+      <div id="panel-content" class="panel-content"></div>
+    </section>
+
+    <section class="auth-card" aria-label="Form autentikasi Archievo">
+      <div class="card-brand"><span class="mini-symbol">✦</span><span>archievo</span></div>
+      <div class="auth-heading">
+        <p class="eyebrow">SELAMAT DATANG DI ARCHIEVO</p>
+        <h2>Mulai perjalananmu.</h2>
+        <p class="subheading">Masuk atau buat akun untuk mengelola portofolio akademikmu.</p>
+      </div>
+      <div class="tabs" role="tablist"><button class="tab active" data-mode="signin" role="tab">Sign in</button><button class="tab" data-mode="signup" role="tab">Sign up</button></div>
+      <form id="auth-form">
+        <div class="role-select" id="role-select"><span id="role-label">Masuk sebagai</span><div class="role-options"><label class="role-option selected"><input type="radio" name="role" value="mahasiswa" checked><span>♙</span><b>Mahasiswa</b></label><label class="role-option" id="admin-role-option"><input type="radio" name="role" value="admin"><span>♙</span><b>Admin</b></label></div></div>
+        <div class="field signup-only hidden"><label for="name">Nama lengkap</label><div class="input-wrap"><span>♙</span><input id="name" name="name" type="text" placeholder="Masukkan nama lengkap" autocomplete="name" /></div></div>
+        <div class="field"><label for="email">Email</label><div class="input-wrap"><span>✉</span><input id="email" name="email" type="email" placeholder="nama@email.com" autocomplete="email" required /></div></div>
+        <div class="field signup-only hidden"><label for="nim">NIM</label><div class="input-wrap"><span>▣</span><input id="nim" name="nim" type="text" placeholder="Masukkan NIM" inputmode="numeric" /></div></div>
+        <div class="field"><div class="field-label"><label for="password">Password</label><a href="#forgot" id="forgot-link">Lupa password?</a></div><div class="input-wrap"><span>⌑</span><input id="password" name="password" type="password" placeholder="Masukkan password" autocomplete="current-password" required minlength="8" /><button class="show-password" type="button">◉</button></div></div>
+        <label class="agreement signup-only hidden"><input type="checkbox" id="terms" /> <span>Saya menyetujui <a href="#terms">syarat dan ketentuan</a> Archievo.</span></label>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <button class="submit-button" type="submit"><span class="submit-label">Masuk ke Archievo</span><b>↗</b></button>
+      </form>
+      <p class="form-footer" id="form-footer">Belum memiliki akun? <button type="button" data-switch="signup">Daftar sekarang</button></p>
+      <div class="secure-note"><span>✓</span> Data kamu aman dan terlindungi</div>
+    </section>
+  </main>
+
+  <footer class="bottom-info"><span class="copyright">© 2024 Archievo · UIN Syarif Hidayatullah Jakarta</span><span class="footer-links"><a href="#privacy">Kebijakan Privasi</a><a href="#contact">Bantuan</a></span></footer>
+  <script src="api-client.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

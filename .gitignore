@@ -1,0 +1,29 @@
+# ---- Python / backend ----
+__pycache__/
+*.py[cod]
+*$py.class
+.pyenv/
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# ---- Rahasia (JANGAN di-commit) ----
+.env
+.env.*
+!.env.example
+
+# ---- Upload pengguna ----
+backend/uploads/*
+!backend/uploads/.gitkeep
+!backend/uploads/**/.gitkeep
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,152 @@
+"""Pembuatan skema tabel Turso sesuai PRD bagian 10."""
+from __future__ import annotations
+
+from .db import batch
+
+STATEMENTS: list[str] = [
+    """
+    create table if not exists users (
+      id integer primary key autoincrement,
+      name text not null,
+      email text not null unique,
+      password text not null,
+      role text not null default 'student' check (role in ('student','admin')),
+      created_at text not null default (datetime('now')),
+      updated_at text not null default (datetime('now'))
+    )
+    """,
+    """
+    create table if not exists student_profiles (
+      id integer primary key autoincrement,
+      user_id integer not null unique references users(id) on delete cascade,
+      nim text not null unique,
+      full_name text not null,
+      slug text not null unique,
+      phone text,
+      study_program text,
+      faculty text,
+      generation integer,
+      photo text,
+      bio text,
+      motto text,
+      address text,
+      linkedin_url text,
+      github_url text,
+      website_url text,
+      instagram_url text,
+      skills text,
+      languages text,
+      cv_file text,
+      is_public integer not null default 1,
+      show_contact integer not null default 0,
+      created_at text not null default (datetime('now')),
+      updated_at text not null default (datetime('now'))
+    )
+    """,
+    """
+    create table if not exists achievements (
+      id integer primary key autoincrement,
+      user_id integer not null references users(id) on delete cascade,
+      title text not null,
+      description text,
+      category text,
+      competition_level text,
+      organizer text,
+      achievement_date text,
+      year integer,
+      rank text,
+      location text,
+      verification_status text not null default 'pending'
+        check (verification_status in ('pending','verified','rejected')),
+      rejection_reason text,
+      verified_by integer references users(id),
+      verified_at text,
+      submitted_at text not null default (datetime('now')),
+      created_at text not null default (datetime('now')),
+      updated_at text not null default (datetime('now'))
+    )
+    """,
+    """
+    create table if not exists achievement_documents (
+      id integer primary key autoincrement,
+      achievement_id integer not null references achievements(id) on delete cascade,
+      file_name text not null,
+      file_path text not null,
+      file_type text not null,
+      file_size integer not null default 0,
+      document_type text not null default 'certificate',
+      created_at text not null default (datetime('now'))
+    )
+    """,
+    """
+    create table if not exists organizations (
+      id integer primary key autoincrement,
+      user_id integer not null references users(id) on delete cascade,
+      organization_name text not null,
+      position text,
+      start_date text,
+      end_date text,
+      description text,
+      document_file text,
+      verification_status text not null default 'pending'
+        check (verification_status in ('pending','verified','rejected')),
+      rejection_reason text,
+      verified_by integer references users(id),
+      verified_at text,
+      created_at text not null default (datetime('now')),
+      updated_at text not null default (datetime('now'))
+    )
+    """,
+    """
+    create table if not exists trainings (
+      id integer primary key autoincrement,
+      user_id integer not null references users(id) on delete cascade,
+      title text not null,
+      type text,
+      organizer text,
+      event_date text,
+      duration text,
+      description text,
+      certificate_file text,
+      verification_status text not null default 'pending'
+        check (verification_status in ('pending','verified','rejected')),
+      rejection_reason text,
+      verified_by integer references users(id),
+      verified_at text,
+      created_at text not null default (datetime('now')),
+      updated_at text not null default (datetime('now'))
+    )
+    """,
+    """
+    create table if not exists notifications (
+      id integer primary key autoincrement,
+      user_id integer not null references users(id) on delete cascade,
+      title text not null,
+      message text not null,
+      type text not null default 'verification',
+      is_read integer not null default 0,
+      created_at text not null default (datetime('now'))
+    )
+    """,
+    """
+    create table if not exists activity_logs (
+      id integer primary key autoincrement,
+      user_id integer references users(id) on delete set null,
+      action text not null,
+      description text,
+      table_name text,
+      record_id integer,
+      created_at text not null default (datetime('now'))
+    )
+    """,
+    "create index if not exists idx_achievements_user on achievements(user_id)",
+    "create index if not exists idx_achievements_status on achievements(verification_status)",
+    "create index if not exists idx_organizations_user on organizations(user_id)",
+    "create index if not exists idx_trainings_user on trainings(user_id)",
+    "create index if not exists idx_notifications_user on notifications(user_id, is_read)",
+    "create index if not exists idx_documents_achievement on achievement_documents(achievement_id)",
+]
+
+
+def create_schema() -> None:
+    batch([(sql, ()) for sql in STATEMENTS])

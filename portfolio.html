@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portofolio Mahasiswa — Archievo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--navy:#17324d;--emerald:#10b981;--bg:#f8fafc;--ink:#172033;--muted:#64748b;--line:#e2e8f0}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 'DM Sans',system-ui,sans-serif}
+    a{color:#2563eb;text-decoration:none}
+    h1,h2,h3{font-family:Manrope,'DM Sans',sans-serif;letter-spacing:-.5px;margin:0}
+    .pf-wrap{max-width:900px;margin:0 auto;padding:34px 22px 70px}
+    .pf-header{display:flex;gap:26px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 30px;box-shadow:0 18px 50px rgba(16,38,56,.07);flex-wrap:wrap}
+    .pf-photo{width:112px;height:112px;border-radius:50%;object-fit:cover;border:4px solid #ecfdf5;flex-shrink:0}
+    .pf-photo-fallback{display:grid;place-items:center;background:var(--navy);color:#fff;font:800 42px Manrope,sans-serif}
+    .pf-identity{flex:1;min-width:240px}
+    .pf-overline{font-size:10px;letter-spacing:2px;color:var(--emerald);font-weight:700;margin:0 0 6px}
+    .pf-identity h1{font-size:30px}
+    .pf-sub{color:var(--muted);font-size:13.5px;margin:6px 0 0}
+    .pf-bio{color:#475569;font-size:14px;margin:12px 0 0;max-width:560px}
+    .pf-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+    .pf-btn{border:0;background:var(--navy);color:#fff;border-radius:8px;padding:9px 16px;font:600 12.5px 'DM Sans';cursor:pointer;transition:.18s}
+    .pf-btn:hover{background:#245170;transform:translateY(-1px)}
+    .pf-btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+    .pf-links{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap;font-size:12.5px;font-weight:600;text-transform:capitalize}
+    .pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+    .pf-stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+    .pf-stats b{display:block;font:800 26px Manrope,sans-serif;color:var(--navy)}
+    .pf-stats span{font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);font-weight:600}
+    .pf-section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px 26px;margin-bottom:18px}
+    .pf-section h2{font-size:14px;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted);margin-bottom:18px}
+    .pf-motto{margin:0;font:600 17px/1.6 Manrope,sans-serif;color:var(--navy);border-left:3px solid var(--emerald);padding-left:16px}
+    .pf-timeline{position:relative;padding-left:22px}
+    .pf-timeline:before{content:'';position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:#e2f7ee}
+    .pf-timeline-item{position:relative;padding-bottom:20px}
+    .pf-timeline-item:last-child{padding-bottom:0}
+    .pf-dot{position:absolute;left:-22px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--emerald);border:2px solid #fff;box-shadow:0 0 0 2px #d1fae5}
+    .pf-year{font-size:11px;font-weight:700;color:var(--emerald);letter-spacing:1px}
+    .pf-timeline-item h3{font-size:16px;margin:2px 0 4px}
+    .pf-meta{font-size:12.5px;color:var(--muted);margin:0}
+    .pf-desc{font-size:13.5px;color:#475569;margin:7px 0 0}
+    .pf-card{padding:16px 0;border-bottom:1px solid #f1f5f9}
+    .pf-card:last-child{border-bottom:0;padding-bottom:0}
+    .pf-card:first-of-type{padding-top:0}
+    .pf-card h3{font-size:15.5px;margin-bottom:3px}
+    .pf-chips{display:flex;flex-wrap:wrap;gap:8px}
+    .pf-chip{background:#ecfdf5;color:#047857;border-radius:20px;padding:5px 13px;font-size:12.5px;font-weight:600}
+    .pf-chip.muted{background:#f1f5f9;color:#475569}
+    .pf-empty{color:var(--muted);font-size:13.5px;margin:0}
+    .pf-footer{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:8px 4px}
+    .toast-host{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:99}
+    .toast{background:var(--navy);color:#fff;padding:11px 16px;border-radius:8px;font-size:12.5px;font-weight:600;opacity:0;transform:translateY(8px);transition:.25s}
+    .toast.show{opacity:1;transform:translateY(0)}
+    .toast-error{background:#dc2626}.toast-success{background:#16a34a}
+    @media(max-width:640px){
+      .pf-header{padding:22px 20px;gap:18px}
+      .pf-identity h1{font-size:24px}
+      .pf-stats{grid-template-columns:1fr 1fr 1fr;gap:8px}
+      .pf-stats b{font-size:20px}
+      .pf-section{padding:20px 18px}
+    }
+    @media print{
+      body{background:#fff}
+      .pf-actions,.pf-links,.pf-footer,.toast-host{display:none!important}
+      .pf-wrap{padding:0;max-width:none}
+      .pf-header,.pf-section,.pf-stats div{box-shadow:none;border-color:#dbe3ea}
+      .pf-section{break-inside:avoid}
+    }
+  </style>
+</head>
+<body>
+  <div class="pf-wrap" id="portfolio"></div>
+  <script src="api-client.js"></script>
+  <script src="portfolio.js"></script>
+</body>
+</html>
