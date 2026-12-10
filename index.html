@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -64,6 +64,30 @@
       <div id="panel-content" class="panel-content"></div>
     </section>
 
+    <section class="aux-panel" id="privacy-panel" data-aux="privacy" role="dialog" aria-modal="false" aria-labelledby="privacy-title" hidden>
+      <div class="aux-sheet">
+        <div class="aux-sheet-top">
+          <span class="aux-badge"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span>
+          <button class="panel-close aux-close" type="button" aria-label="Tutup kebijakan privasi">
+            <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <div class="aux-body" tabindex="0"></div>
+      </div>
+    </section>
+
+    <section class="aux-panel" id="help-panel" data-aux="help" role="dialog" aria-modal="false" aria-labelledby="help-title" hidden>
+      <div class="aux-sheet">
+        <div class="aux-sheet-top">
+          <span class="aux-badge"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg></span>
+          <button class="panel-close aux-close" type="button" aria-label="Tutup bantuan">
+            <svg class="ico" aria-hidden="true"><use href="#i-close"/></svg>
+          </button>
+        </div>
+        <div class="aux-body" tabindex="0"></div>
+      </div>
+    </section>
+
     <section class="auth-card" aria-labelledby="auth-title">
       <div class="card-brand"><span class="mini-symbol"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg></span><span>archievo</span></div>
       <div class="auth-heading">
@@ -74,11 +98,11 @@
         <button class="tab active" data-mode="signin" role="tab" id="tab-signin" aria-selected="true" aria-controls="auth-form">Masuk</button><button class="tab" data-mode="signup" role="tab" id="tab-signup" aria-selected="false" aria-controls="auth-form">Daftar</button>
       </div>
       <form id="auth-form" role="tabpanel" aria-labelledby="tab-signin">
-        <div class="role-select" id="role-select" role="radiogroup" aria-labelledby="role-label"><p id="role-label">Masuk sebagai</p><div class="role-options"><label class="role-option selected"><input type="radio" name="role" value="mahasiswa" checked><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><b>Mahasiswa</b></label><label class="role-option" id="admin-role-option"><input type="radio" name="role" value="admin"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><b>Admin</b></label></div></div>
+        <div class="role-select hidden" id="role-select" role="radiogroup" aria-labelledby="role-label"><p id="role-label">Masuk sebagai</p><div class="role-options"><label class="role-option selected"><input type="radio" name="role" value="mahasiswa" checked><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><b>Mahasiswa</b></label><label class="role-option" id="admin-role-option"><input type="radio" name="role" value="admin"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><b>Admin</b></label></div></div>
         <div class="field signup-only hidden"><label for="name">Nama lengkap</label><div class="input-wrap"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><input id="name" name="name" type="text" placeholder="Masukkan nama lengkap" autocomplete="name" /></div></div>
         <div class="field"><label for="email">Email</label><div class="input-wrap"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><input id="email" name="email" type="email" placeholder="nama@email.com" autocomplete="email" required /></div></div>
         <div class="field signup-only hidden"><label for="nim">NIM</label><div class="input-wrap"><svg class="ico" aria-hidden="true"><use href="#i-idcard"/></svg><input id="nim" name="nim" type="text" placeholder="Masukkan NIM" inputmode="numeric" /></div></div>
-        <div class="field"><div class="field-label"><label for="password">Password</label><a href="#forgot" id="forgot-link">Lupa password?</a></div><div class="input-wrap"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><input id="password" name="password" type="password" placeholder="Masukkan password" autocomplete="current-password" required minlength="8" /><button class="show-password" type="button" aria-label="Tampilkan password" aria-pressed="false"><svg class="ico eye-open" aria-hidden="true"><use href="#i-eye"/></svg><svg class="ico eye-closed" aria-hidden="true"><use href="#i-eye-off"/></svg></button></div></div>
+        <div class="field"><div class="field-label"><label for="password">Password</label></div><div class="input-wrap"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><input id="password" name="password" type="password" placeholder="Masukkan password" autocomplete="current-password" required minlength="8" /><button class="show-password" type="button" aria-label="Tampilkan password" aria-pressed="false"><svg class="ico eye-open" aria-hidden="true"><use href="#i-eye"/></svg><svg class="ico eye-closed" aria-hidden="true"><use href="#i-eye-off"/></svg></button></div><a href="#forgot" id="forgot-link">Lupa password?</a></div>
         <label class="agreement signup-only hidden"><input type="checkbox" id="terms" /> <span>Saya menyetujui <a href="#terms">syarat dan ketentuan</a> Archievo.</span></label>
         <p class="form-error" id="form-error" role="alert" hidden></p>
         <button class="submit-button" type="submit"><span class="submit-label">Masuk ke Archievo</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
@@ -88,8 +112,8 @@
     </section>
   </main>
 
-  <footer class="bottom-info"><span class="copyright">© 2024 Archievo · UIN Syarif Hidayatullah Jakarta</span><span class="footer-links"><a href="#privacy">Kebijakan Privasi</a><a href="#contact">Bantuan</a></span></footer>
+  <footer class="bottom-info"><span class="copyright">© 2024 Archievo · UIN Syarif Hidayatullah Jakarta</span><span class="footer-links"><a href="#privacy" data-aux="privacy" aria-controls="privacy-panel" aria-expanded="false">Kebijakan Privasi</a><a href="#contact" data-aux="help" aria-controls="help-panel" aria-expanded="false">Bantuan</a></span></footer>
   <script src="api-client.js"></script>
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=7"></script>
 </body>
 </html>

@@ -71,11 +71,13 @@
   function render(view) {
     if (!routes[view]) view = 'dashboard';
     pageTitle.textContent = titles[view];
+    // Greeting kembali ke mode teks biasa sebelum route mengisi ulang.
+    greeting.classList.remove('greeting-identity');
     quickActions.innerHTML = '';
     document.querySelectorAll('#side-nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
-    host.innerHTML = '<div class="section card empty">Memuat…</div>';
+    host.innerHTML = '<div class="panel empty">Memuat...</div>';
     routes[view]().catch((error) => {
-      host.innerHTML = `<div class="card section empty">${escapeHtml(error.message)}</div>`;
+      host.innerHTML = `<div class="panel empty">${escapeHtml(error.message)}</div>`;
     });
   }
 
@@ -85,47 +87,83 @@
   routes.dashboard = async () => {
     const [dash, profile] = await Promise.all([api.get('/api/dashboard/student'), api.get('/api/profile')]);
     const c = dash.counters;
-    greeting.textContent = `Selamat datang, ${profile.full_name}. Terakhir diperiksa hari ini.`;
+    greeting.classList.add('greeting-identity');
+    const meta = [profile.study_program, profile.generation ? `Angkatan ${profile.generation}` : '']
+      .filter(Boolean).map(escapeHtml).join('<span class="identity-dot" aria-hidden="true"></span>');
+    greeting.innerHTML = `
+      <span class="identity-avatar" aria-hidden="true">
+        <span>${escapeHtml((profile.full_name || 'M').trim().slice(0, 1).toUpperCase())}</span>
+      </span>
+      <span class="identity-copy">
+        <span class="identity-line">
+          <span class="identity-welcome">Selamat datang kembali,</span>
+          <strong class="identity-name">${escapeHtml(profile.full_name || 'Mahasiswa')}</strong>
+        </span>
+        <span class="identity-meta">${meta || 'Ruang aktivitas akademikmu'}</span>
+      </span>
+      <span class="identity-status"><i aria-hidden="true"></i>Akun mahasiswa</span>`;
     quickActions.innerHTML = `
-      <button class="btn ghost small" data-go="portofolio">Lihat Portofolio</button>
-      <button class="btn small" data-add="prestasi">+ Prestasi</button>
-      <button class="btn small" data-add="organisasi">+ Organisasi</button>
-      <button class="btn small" data-add="pelatihan">+ Pelatihan</button>`;
+      <button class="btn ghost" data-go="portofolio" type="button"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> Lihat Portofolio</button>
+      <button class="btn" data-add="prestasi" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Prestasi</button>
+      <button class="btn" data-add="organisasi" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Organisasi</button>
+      <button class="btn" data-add="pelatihan" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Pelatihan</button>`;
     quickActions.querySelector('[data-go]').addEventListener('click', () => { location.hash = '#portofolio'; });
     quickActions.querySelectorAll('[data-add]').forEach((btn) =>
       btn.addEventListener('click', () => { location.hash = '#' + btn.dataset.add; }));
 
     host.innerHTML = `
       <div class="stats">
-        <div class="stat"><b>${c.achievements}</b><span>Total Prestasi</span></div>
-        <div class="stat accent"><b>${c.verified}</b><span>Terverifikasi</span></div>
-        <div class="stat warn"><b>${c.pending}</b><span>Menunggu Verifikasi</span></div>
-        <div class="stat danger"><b>${c.rejected}</b><span>Ditolak</span></div>
+        <div class="stat">
+          <span class="stat-ico"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg></span>
+          <b>${c.achievements}</b><span>Total Prestasi</span>
+        </div>
+        <div class="stat accent">
+          <span class="stat-ico"><svg class="ico" aria-hidden="true"><use href="#i-verified"/></svg></span>
+          <b>${c.verified}</b><span>Terverifikasi</span>
+        </div>
+        <div class="stat warn">
+          <span class="stat-ico"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span>
+          <b>${c.pending}</b><span>Menunggu Verifikasi</span>
+        </div>
+        <div class="stat danger">
+          <span class="stat-ico"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span>
+          <b>${c.rejected}</b><span>Ditolak</span>
+        </div>
       </div>
       <div class="grid-2">
-        <div class="card section">
-          <h2>Prestasi terbaru</h2>
+        <section class="panel accent">
+          <div class="panel-head">
+            <div><h2>Prestasi terbaru</h2><p class="muted">Status verifikasi terbaru dari admin.</p></div>
+            <button class="btn ghost small" data-go="prestasi" type="button">Lihat semua <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
           <div id="latest"></div>
-        </div>
-        <div class="card section">
-          <h2>Kelengkapan profil</h2>
-          <p class="muted">${profile.completeness}% lengkap</p>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div><h2>Kelengkapan profil</h2><p class="muted">Semakin lengkap, semakin dipercaya.</p></div></div>
+          <div class="completeness">
+            <b>${profile.completeness}%</b>
+            <span class="muted">lengkap</span>
+          </div>
           <div class="progress"><i style="width:${profile.completeness}%"></i></div>
-          <p class="muted" style="margin-top:14px">Organisasi: ${c.organizations} · Pelatihan: ${c.trainings}</p>
-          <button class="btn ghost small" data-go="profil" style="margin-top:10px">Lengkapi profil</button>
-        </div>
+          <div class="mini-stats">
+            <div><b>${c.organizations}</b><span>Organisasi</span></div>
+            <div><b>${c.trainings}</b><span>Pelatihan</span></div>
+          </div>
+          <button class="btn emerald full-width" data-go="profil" type="button">Lengkapi profil <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </section>
       </div>`;
 
-    host.querySelector('[data-go="profil"]').addEventListener('click', () => { location.hash = '#profil'; });
+    host.querySelectorAll('[data-go]').forEach((btn) =>
+      btn.addEventListener('click', () => { location.hash = '#' + btn.dataset.go; }));
 
     const latest = document.getElementById('latest');
     latest.innerHTML = dash.latest_achievements.length
       ? dash.latest_achievements.map((row) => `
           <div class="list-item">
-            <div><b>${escapeHtml(row.title)}</b><div class="muted">${formatDate(row.creation_alias)}</div></div>
+            <div><b>${escapeHtml(row.title)}</b><p class="muted">${formatDate(row.creation_alias)}</p></div>
             ${statusBadge(row.verification_status)}
           </div>`).join('')
-      : '<div class="empty">Belum ada prestasi. Tambahkan prestasi pertamamu.</div>';
+      : `<div class="empty">Belum ada prestasi.<br>Tambahkan prestasi pertamamu lewat tombol <b>+ Prestasi</b> di atas.</div>`;
   };
 
   /* ---------- PROFIL ---------- */
@@ -134,25 +172,25 @@
     greeting.textContent = 'Kelola identitas akademik dan tautan profesionalmu.';
 
     host.innerHTML = `
-      <div class="profile-layout card">
-      <aside class="section profile-media">
+      <div class="profile-layout panel">
+      <aside class="profile-media">
         <div class="profile-avatar" id="profile-avatar">${escapeHtml((p.full_name || "M").slice(0, 1).toUpperCase())}</div>
         <h2 id="profile-display-name">${escapeHtml(p.full_name)}</h2>
         <p class="muted">${escapeHtml(p.study_program || "Program studi belum diisi")}</p>
         <button class="btn ghost" type="button" id="change-photo">${p.photo ? "Ganti foto" : "Unggah foto"}</button>
-        <p class="muted">JPG atau PNG · maksimal 5 MB</p>
+        <p class="muted hint">JPG atau PNG · maksimal 5 MB</p>
         <hr>
         <h3>Curriculum vitae</h3>
         <p class="muted" id="cv-status">${p.cv_file ? "CV PDF sudah diunggah. Hanya Anda dan admin yang dapat mengaksesnya." : "Belum ada CV. Unggah dokumen PDF untuk melengkapi profil Anda."}</p>
         <div class="actions"><button class="btn ghost small" type="button" id="open-cv" ${p.cv_file ? "" : "hidden"}>Unduh CV</button><button class="btn ghost small" type="button" id="change-cv">${p.cv_file ? "Ganti CV" : "Unggah CV"}</button></div>
-        <p class="muted">PDF · maksimal 5 MB. Tidak dipublikasikan di portofolio.</p>
+        <p class="muted hint">PDF · maksimal 5 MB. Tidak dipublikasikan di portofolio.</p>
         <p id="profile-upload-status" class="muted" role="status" aria-live="polite"></p>
       </aside>
-      <div class="section profile-editor">
+      <div class="profile-editor">
         <div class="profile-heading"><div><h2>Data profil</h2><p class="muted" id="profile-mode-status" role="status">Informasi pribadi dan identitas akademik Anda.</p></div><span class="badge badge-verified">${p.completeness}% lengkap</span></div>
         <form id="profile-form" class="form-grid">
           <h3 class="full profile-section-title">Identitas akademik</h3>
-          <div class="field full"><label class="field-label">Email akun</label><input type="email" value="${escapeHtml(p.email || user.email || '')}" readonly><small class="muted">Email digunakan untuk masuk dan tidak dapat diubah di halaman ini.</small></div>
+          <div class="field full"><label class="field-label">Email akun</label><input class="not-editable" type="email" value="${escapeHtml(p.email || user.email || '')}" readonly><small class="muted">Email digunakan untuk masuk dan tidak dapat diubah di halaman ini.</small></div>
           <div class="field"><label class="field-label" for="profile-full_name">Nama lengkap</label><input id="profile-full_name" name="full_name" value="${escapeHtml(p.full_name)}" required></div>
           <div class="field"><label class="field-label" for="profile-nim">NIM</label><input id="profile-nim" name="nim" value="${escapeHtml(p.nim)}" disabled></div>
           <div class="field"><label class="field-label" for="profile-phone">Nomor telepon</label><input id="profile-phone" name="phone" value="${escapeHtml(p.phone || '')}" placeholder="08xx" /></div>
@@ -329,20 +367,23 @@
       greeting.textContent = config.subtitle;
 
       host.innerHTML = `
-        <div class="card section">
+        <section class="panel accent">
           <div class="filters">
-            <input type="text" id="f-search" placeholder="Cari ${config.searchLabel}…" style="max-width:260px" />
-            <select id="f-status" style="max-width:190px">
+            <div class="search-wrap">
+              <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+              <input type="text" id="f-search" placeholder="Cari ${config.searchLabel}..." aria-label="Cari ${config.searchLabel}" />
+            </div>
+            <select id="f-status" aria-label="Filter status">
               <option value="">Semua status</option>
               <option value="pending">Menunggu Verifikasi</option>
               <option value="verified">Terverifikasi</option>
               <option value="rejected">Ditolak</option>
             </select>
             ${config.extraFilter || ''}
-            <button class="btn small" id="btn-add" type="button" style="margin-left:auto">+ Tambah ${config.noun}</button>
+            <button class="btn" id="btn-add" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Tambah ${config.noun}</button>
           </div>
           <div id="list-body"></div>
-        </div>`;
+        </section>`;
 
       const body = document.getElementById('list-body');
       const extraSelect = document.getElementById('f-extra');
@@ -356,7 +397,7 @@
         try {
           const data = await api.get(`/api/${config.endpoint}?${params}`);
           if (!data.items.length) {
-            body.innerHTML = `<div class="empty">Belum ada ${config.noun.toLowerCase()}. Klik “Tambah ${config.noun}”.</div>`;
+            body.innerHTML = `<div class="empty">Belum ada ${config.noun.toLowerCase()} yang cocok.<br>Klik tombol <b>Tambah ${config.noun}</b> untuk membuat data baru.</div>`;
             return;
           }
           body.innerHTML = `
@@ -598,24 +639,25 @@
 
     host.innerHTML = `
       <div class="grid-2">
-        <div class="card section">
-          <h2>Bagikan portofolio <span class="badge badge-${profile.is_public ? 'verified' : 'rejected'}">${profile.is_public ? 'Publik' : 'Privat'}</span></h2>
-          <p class="muted">Hanya data terverifikasi yang tampil di halaman publik.</p>
-          <div class="field" style="margin-top:14px">
-            <label class="field-label">Tautan portofolio</label>
+        <section class="panel accent">
+          <div class="panel-head">
+            <div><h2>Bagikan portofolio</h2><p class="muted">Hanya data terverifikasi yang tampil di halaman publik.</p></div>
+            <span class="badge badge-${profile.is_public ? 'verified' : 'rejected'}">${profile.is_public ? 'Publik' : 'Privat'}</span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="portfolio-url">Tautan portofolio</label>
             <input type="text" id="portfolio-url" value="${escapeHtml(url)}" readonly />
           </div>
           <div class="actions">
-            <button class="btn" id="open-portfolio" type="button">Buka portofolio</button>
-            <button class="btn ghost" id="copy-link" type="button">Salin tautan</button>
+            <button class="btn" id="open-portfolio" type="button">Buka portofolio <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button class="btn ghost" id="copy-link" type="button"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> Salin tautan</button>
           </div>
-          ${profile.is_public ? '' : '<p class="muted" style="margin-top:12px">Portofolio sedang privat. Ubah di halaman Profil Saya untuk membagikannya.</p>'}
-        </div>
-        <div class="card section">
-          <h2>QR Code</h2>
-          <p class="muted">Pindai untuk membuka portofolio di perangkat lain.</p>
-          <img src="${qr}" alt="QR Code portofolio" style="width:180px;height:180px;margin-top:12px;border-radius:10px;border:1px solid var(--line)" />
-        </div>
+          ${profile.is_public ? '' : '<p class="muted notice">Portofolio sedang privat. Ubah di halaman Profil Saya untuk membagikannya.</p>'}
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div><h2>QR Code</h2><p class="muted">Pindai untuk membuka portofolio di perangkat lain.</p></div></div>
+          <img src="${qr}" alt="QR Code portofolio" class="qr-img" />
+        </section>
       </div>`;
 
     document.getElementById('open-portfolio').addEventListener('click', () => window.open(url, '_blank'));
@@ -630,16 +672,17 @@
     greeting.textContent = 'Status terbaru pengajuanmu.';
     const data = await api.get('/api/notifications?per_page=20');
     host.innerHTML = `
-      <div class="card section">
-        <h2>Notifikasi <button class="btn ghost small" id="read-all" type="button">Tandai semua dibaca</button></h2>
+      <section class="panel accent">
+        <div class="panel-head"><div><h2>Notifikasi</h2><p class="muted">Status terbaru pengajuanmu.</p></div>
+          <button class="btn ghost small" id="read-all" type="button"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> Tandai semua dibaca</button></div>
         <div id="notif-list"></div>
-      </div>`;
+      </section>`;
     const list = document.getElementById('notif-list');
     const draw = (items) => {
       list.innerHTML = items.length ? items.map((n) => `
         <div class="list-item">
-          <div><b>${escapeHtml(n.title)}</b><div class="muted">${escapeHtml(n.message)}</div>
-            <div class="muted">${formatDate(n.created_at)}</div></div>
+          <div><b>${escapeHtml(n.title)}</b><p class="muted">${escapeHtml(n.message)}</p>
+            <p class="muted">${formatDate(n.created_at)}</p></div>
           ${n.is_read ? '<span class="badge badge-verified">Dibaca</span>' : '<span class="badge badge-pending">Baru</span>'}
         </div>`).join('') : '<div class="empty">Belum ada notifikasi.</div>';
     };
@@ -654,6 +697,103 @@
   };
 
   /* ---------- init ---------- */
+  /** Kunci penyimpanan preferensi sidebar. */
+  const SIDEBAR_KEY = 'archievo_sidebar_collapsed';
+
+  /** Mode rail (ikon saja) hanya masuk akal di desktop; di mobile nav jadi baris. */
+  const desktopQuery = window.matchMedia('(min-width: 981px)');
+
+  function readSidebarPref() {
+    try { return localStorage.getItem(SIDEBAR_KEY) === '1'; } catch { return false; }
+  }
+
+  const navLinks = [...document.querySelectorAll('#side-nav a')];
+
+  /** Tooltip rail: elemen tunggal di <body>, diposisikan dari rect link. */
+  let navTip = null;
+
+  function getNavTip() {
+    if (!navTip) {
+      navTip = document.createElement('div');
+      navTip.className = 'nav-tip';
+      navTip.setAttribute('role', 'presentation');
+      document.body.appendChild(navTip);
+    }
+    return navTip;
+  }
+
+  function showNavTip(event) {
+    const link = event.currentTarget;
+    const label = link.dataset.label;
+    if (!label) return;
+    const tip = getNavTip();
+    tip.textContent = label;
+    tip.classList.add('show');
+    // Ukur setelah teks terisi agar lebarnya akurat.
+    const rect = link.getBoundingClientRect();
+    const tipW = tip.offsetWidth;
+    const gap = 10;
+    let x = rect.right + gap;
+    // Jaga agar tidak keluar layar di kanan.
+    if (x + tipW > window.innerWidth - 8) x = Math.max(8, window.innerWidth - tipW - 8);
+    tip.style.left = `${Math.round(x)}px`;
+    tip.style.top = `${Math.round(rect.top + rect.height / 2)}px`;
+  }
+
+  function hideNavTip() {
+    if (navTip) navTip.classList.remove('show');
+  }
+
+  function applySidebarState(collapsed) {
+    const shell = document.getElementById('shell');
+    const toggle = document.getElementById('sidebar-toggle');
+    if (!shell || !toggle) return;
+
+    const isRail = collapsed && desktopQuery.matches;
+    shell.classList.toggle('sidebar-collapsed', collapsed);
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.title = collapsed ? 'Tampilkan menu' : 'Sembunyikan menu';
+    toggle.setAttribute('aria-label', toggle.title);
+
+    // Saat jadi rail, teks menu tak terbaca --> beri tooltip CSS & label aksesibel.
+    // Ambil dari .label (bukan textContent) agar angka badge tidak ikut terbaca.
+    navLinks.forEach((link) => {
+      const labelEl = link.querySelector('.label');
+      const label = link.dataset.label || (link.dataset.label = (labelEl || link).textContent.trim());
+      if (isRail) {
+        link.setAttribute('aria-label', label);
+      } else {
+        link.removeAttribute('aria-label');
+      }
+      // Daftarkan ulang listener tooltip sesuai state.
+      link.removeEventListener('pointerenter', showNavTip);
+      link.removeEventListener('focus', showNavTip);
+      link.removeEventListener('pointerleave', hideNavTip);
+      link.removeEventListener('blur', hideNavTip);
+      if (isRail) {
+        link.addEventListener('pointerenter', showNavTip);
+        link.addEventListener('focus', showNavTip);
+        link.addEventListener('pointerleave', hideNavTip);
+        link.addEventListener('blur', hideNavTip);
+      }
+    });
+
+    if (!isRail) hideNavTip();
+  }
+
+  document.getElementById('sidebar-toggle').addEventListener('click', () => {
+    const next = !document.getElementById('shell').classList.contains('sidebar-collapsed');
+    applySidebarState(next);
+    hideNavTip();
+    try { localStorage.setItem(SIDEBAR_KEY, next ? '1' : '0'); } catch { /* diamkan */ }
+  });
+
+  // Tooltip berposisi fixed: sembunyikan saat halaman digulir agar tidak tertinggal.
+  window.addEventListener('scroll', hideNavTip, { passive: true });
+
+  applySidebarState(readSidebarPref());
+  desktopQuery.addEventListener('change', () => applySidebarState(readSidebarPref()));
+
   document.getElementById('logout-btn').addEventListener('click', () => {
     auth.clear();
     location.href = 'index.html';

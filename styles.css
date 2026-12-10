@@ -430,7 +430,9 @@ main {
 .role-select > p { margin-bottom: 9px; }
 
 .field-label { display: flex; align-items: baseline; justify-content: space-between; }
-.field-label a { font-size: 12.5px; font-weight: 500; color: var(--blue); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+#forgot-link { display: block; margin: 25px 0; text-align: right; font-size: 12.5px; font-weight: 500; color: var(--blue); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.field:has(#forgot-link) { margin-bottom: 0; }
+.field:has(#forgot-link) ~ .submit-button { margin-top: 0; }
 
 .input-wrap {
   display: flex;
@@ -578,6 +580,163 @@ main {
 .hidden { display: none !important; }
 .role-select[hidden] { display: none; }
 
+/* ---------- 7b. Auxiliary panels (privacy, help) ---------- */
+/* Same two-column stage as the info panel, but the copy rises from below
+   instead of sliding in from the side, and the form keeps its left slot. */
+.aux-panel {
+  position: relative;
+  z-index: 4;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+  width: 100%;
+  max-width: 460px;
+  color: #fff;
+}
+
+.aux-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(78svh, 620px);
+  padding: 22px 28px 8px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 20px;
+  background: linear-gradient(165deg, rgba(23, 50, 77, .92), rgba(16, 38, 56, .96));
+  box-shadow: 0 34px 60px -30px rgba(0, 0, 0, .62), inset 0 1px 0 rgba(255, 255, 255, .07);
+  overflow: hidden;
+  transform: translateY(46px);
+  opacity: 0;
+  transition: transform .55s var(--ease-out), opacity .4s ease;
+}
+
+.aux-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 44px;
+  width: 56px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--emerald);
+}
+
+:is(.aux-privacy-open, .aux-help-open) .aux-sheet { transform: translateY(0); opacity: 1; }
+
+.aux-sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, .12);
+}
+
+.aux-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(16, 185, 129, .45);
+  border-radius: 50%;
+  background: rgba(16, 185, 129, .12);
+  color: var(--emerald-soft);
+}
+
+.aux-badge .ico { width: 17px; height: 17px; }
+
+.aux-close { position: static; flex: none; }
+
+.aux-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 4px 20px 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .26) transparent;
+}
+
+.aux-body:focus-visible { outline-offset: -2px; }
+.aux-body::-webkit-scrollbar { width: 6px; }
+.aux-body::-webkit-scrollbar-thumb { border-radius: 6px; background: rgba(255, 255, 255, .24); }
+
+.aux-body h2 {
+  margin: 0 0 10px;
+  font: 800 clamp(24px, 2.4vw, 30px)/1.15 Manrope, sans-serif;
+  letter-spacing: -.6px;
+}
+
+.aux-body h2 em { font-style: normal; color: #6ee1b3; }
+.aux-updated { margin: 0 0 20px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #93aebd; }
+
+/* Each section fades upward one after another once the sheet settles. */
+.aux-section { padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, .1); opacity: 0; transform: translateY(14px); }
+.aux-section:first-of-type { border-top: 0; padding-top: 0; }
+:is(.aux-privacy-open, .aux-help-open) .aux-section { animation: auxSectionIn .5s both var(--ease-out); animation-delay: calc(.18s + var(--i, 0) * .055s); }
+
+@keyframes auxSectionIn { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: translateY(0) } }
+
+.aux-section h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 8px; font: 700 14.5px 'DM Sans', sans-serif; color: #fff; }
+.aux-section h3 span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(16, 185, 129, .45); color: var(--emerald-soft); font-size: 10.5px; font-weight: 700; }
+.aux-section p { margin: 0; font-size: 13.5px; line-height: 1.75; color: #c4d3dc; }
+.aux-section ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.aux-section li { position: relative; padding: 3px 0 3px 16px; font-size: 13.5px; line-height: 1.7; color: #c4d3dc; }
+.aux-section li::before { content: ''; position: absolute; left: 0; top: 12px; width: 5px; height: 5px; border-radius: 50%; background: var(--emerald-soft); }
+
+.aux-foot { margin: 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 12.5px; color: #93aebd; }
+.aux-foot a { color: var(--emerald-soft); text-underline-offset: 3px; }
+
+/* Help panel: intro line, FAQ accordion, and contact channels. */
+.aux-intro { margin: 0 0 18px; font-size: 13.5px; line-height: 1.75; color: #c4d3dc; }
+
+/* FAQ rows are rendered as bare <details> sections, so style them directly. */
+details.aux-section { padding: 0; border-top: 0; }
+
+details.aux-section {
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .04);
+  margin-bottom: 6px;
+  transition: border-color .22s ease, background-color .22s ease;
+}
+
+details.aux-section:hover { border-color: rgba(16, 185, 129, .38); }
+details.aux-section[open] { border-color: rgba(16, 185, 129, .5); background: rgba(16, 185, 129, .08); }
+
+details.aux-section > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font: 600 13.5px 'DM Sans', sans-serif;
+  color: #eaf3f6;
+  cursor: pointer;
+  list-style: none;
+  list-style-type: none;
+}
+
+details.aux-section > summary::-webkit-details-marker,
+details.aux-section > summary::marker { display: none; content: ''; }
+details.aux-section > summary::after { content: '+'; margin-left: auto; color: var(--emerald-soft); font-weight: 700; font-size: 15px; line-height: 1; }
+details.aux-section[open] > summary::after { content: '–'; }
+details.aux-section > summary:focus-visible { outline-offset: 2px; outline: 2px solid var(--emerald-soft); }
+details.aux-section > p { margin: 0; padding: 0 13px 12px 14px; font-size: 13px; line-height: 1.7; color: #bccdd7; }
+
+/* The contact block follows the FAQ stack; give it room to breathe. */
+.aux-body > section.aux-section:last-of-type { margin-top: 18px; }
+
+.aux-contact { margin: 4px 0 0; padding: 0; list-style: none; }
+.aux-contact li { padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .08); font-size: 13px; line-height: 1.6; color: #c4d3dc; }
+.aux-contact li:first-child { border-top: 0; }
+.aux-contact b { display: block; margin-bottom: 2px; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #93aebd; font-weight: 700; }
+.aux-contact a { color: var(--emerald-soft); text-underline-offset: 3px; }
+
+/* Open state: the form keeps its left slot while copy drops out of the stage. */
+:is(.aux-privacy-open, .aux-help-open) .page-intro,
+:is(.aux-privacy-open, .aux-help-open) .info-panel { opacity: 0; visibility: hidden; transform: translateX(-32px); pointer-events: none; }
+:is(.aux-privacy-open, .aux-help-open) .auth-card { grid-column: 1; justify-self: start; }
+:is(.aux-privacy-open, .aux-help-open) .aux-panel { grid-column: 2; }
+
 /* ---------- 8. Footer ---------- */
 .bottom-info {
   position: fixed;
@@ -653,6 +812,29 @@ main {
 
   .info-panel { display: none; width: 100%; }
   .panel-open .info-panel { display: block; }
+  .aux-panel { width: 100%; max-width: 760px; margin: 0 auto; order: 2; }
+  .aux-sheet { max-height: none; }
+}
+
+/* Medium widths stack the columns, so the form keeps the top slot and the
+   privacy sheet rises underneath it, same reading order as the info panel. */
+@media (min-width: 651px) and (max-width: 1049px) {
+  :is(.aux-privacy-open, .aux-help-open) main { gap: 26px; }
+  .aux-panel { order: 1; width: min(464px, 100%); margin-top: 22px; }
+}
+
+@media (min-width: 751px) and (max-width: 1049px) {
+  :is(.aux-privacy-open, .aux-help-open) main {
+    display: grid;
+    grid-template-columns: minmax(320px, 1fr) minmax(0, 1fr);
+    gap: 30px;
+    width: calc(100% - 48px);
+    align-items: center;
+  }
+  .aux-panel { order: 0; width: 100%; margin-top: 0; }
+  .aux-sheet { padding: 20px 22px 6px; }
+  .aux-sheet::before { left: 22px; }
+  :is(.aux-privacy-open, .aux-help-open) .auth-card { width: 100%; padding: 30px 26px 24px; }
 }
 
 /* At medium widths, the information view still keeps the form beside the copy. */
@@ -679,6 +861,12 @@ main {
 }
 
 @media (max-width: 650px) {
+  :is(.aux-privacy-open, .aux-help-open) main { display: flex; flex-direction: column; }
+  .aux-panel { order: 3; width: calc(100% - 32px); max-width: 464px; margin: 0 auto 40px; }
+  .aux-sheet { max-height: none; padding: 18px 20px 6px; border-radius: 16px; }
+  .aux-sheet::before { left: 22px; width: 48px; }
+  :is(.aux-privacy-open, .aux-help-open) .auth-card { margin-top: 20px; margin-bottom: 20px; }
+  :is(.aux-privacy-open, .aux-help-open) .aux-panel { display: block; }
   .page-intro { text-align: left; }
   .intro-line { justify-content: flex-start; margin-top: 28px; }
   .auth-card { animation-delay: .05s; }
@@ -686,6 +874,8 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   .page-intro, .auth-card, .panel-content { animation: none !important; }
+  .aux-section { animation: none !important; opacity: 1; transform: none; }
+  .aux-sheet { transition: none; }
   .auth-card.is-moving { transition: none; }
   .bg-photo { animation: none !important; opacity: 0; }
   .bg-photo.photo-1 { opacity: 1; }

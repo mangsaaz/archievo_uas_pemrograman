@@ -40,6 +40,7 @@ function renderPanel(key) {
   panelContent.innerHTML = `<h2>${data.title}</h2><p>${data.text}</p><ul>${data.items.map(item => `<li><span aria-hidden="true"><svg class="ico"><use href="#i-check"/></svg></span>${item}</li>`).join('')}</ul>`;
 }
 function showPanel(key) {
+  if (isAuxOpen()) closeAux();
   if (document.body.classList.contains('panel-open') && panel.dataset.active === key) {
     closePanel();
     return;
@@ -76,8 +77,177 @@ function closePanel() {
 document.querySelectorAll('[data-panel]').forEach(link => link.addEventListener('click', event => { event.preventDefault(); showPanel(link.dataset.panel); }));
 document.querySelector('.panel-close')?.addEventListener('click', closePanel);
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && document.body.classList.contains('panel-open')) closePanel();
+  if (event.key === 'Escape') {
+    if (document.body.classList.contains('panel-open')) closePanel();
+    else if (isAuxOpen()) closeAux();
+  }
 });
+
+/* ---------- auxiliary panels (privacy policy, help) ---------- */
+/* One engine drives every sheet so the animation stays identical:
+   the auth form slides left, the copy rises from below. */
+const auxData = {
+  privacy: {
+    id: {
+      kind: 'policy',
+      title: 'Kebijakan <em>Privasi.</em>',
+      updated: 'Terakhir diperbarui · Desember 2024',
+      sections: [
+        { heading: 'Data yang kami kumpulkan', text: 'Archievo hanya menyimpan data yang kamu berikan sendiri saat mendaftar dan mengisi portofolio.', items: ['Identitas akademik: nama lengkap, NIM, email kampus, dan peran akun (mahasiswa/admin).', 'Data pencapaian: judul prestasi, penyelenggara, tanggal, deskripsi, serta dokumen atau sertifikat pendukung.', 'Data teknis terbatas: waktu masuk dan aktivitas verifikasi untuk keperluan keamanan akun.'] },
+        { heading: 'Cara data digunakan', text: 'Data dipakai untuk menjalankan layanan Archievo, bukan untuk iklan atau dijual kepada pihak ketiga.', items: ['Menampilkan portofolio akademikmu setelah diverifikasi.', 'Memungkinkan admin fakultas meninjau dan memverifikasi bukti pencapaian.', 'Menjaga keamanan akun dan menindak penyalahgunaan.'] },
+        { heading: 'Berbagi data', text: 'Dokumen pendukung hanya dapat dilihat oleh admin fakultas yang berwenang. Portofolio yang kamu publikasikan dapat diakses lewat tautan yang kamu bagikan sendiri.' },
+        { heading: 'Penyimpanan & keamanan', text: 'Kata sandi disimpan dalam bentuk hash, akses admin dibatasi berdasarkan peran, dan sesi login diamankan dengan token. Kami menyimpan data selama akunmu aktif atau sampai kamu meminta penghapusan.' },
+        { heading: 'Hak kamu', text: 'Kamu berhak mengetahui, memperbaiki, dan menghapus data yang tersimpan pada akunmu.', items: ['Perbarui profil dan pengalaman langsung dari halaman mahasiswa.', 'Minta penghapusan akun melalui admin fakultas.', 'Cabut akses dengan keluar dari akun di perangkat bersama.'] },
+        { heading: 'Perubahan kebijakan', text: 'Bila ada perubahan penting, kami akan menandai pembaruan pada halaman ini beserta tanggal berlakunya.' }
+      ],
+      foot: 'Ada pertanyaan tentang data kamu? <a href="#contact">Hubungi tim Archievo</a> melalui kanal Bantuan.'
+    },
+    en: {
+      kind: 'policy',
+      title: 'Privacy <em>Policy.</em>',
+      updated: 'Last updated · December 2024',
+      sections: [
+        { heading: 'Data we collect', text: 'Archievo only stores what you provide yourself when registering and filling in your portfolio.', items: ['Academic identity: full name, student ID, campus email, and account role (student/admin).', 'Achievement data: title, organizer, date, description, and supporting documents or certificates.', 'Limited technical data: sign-in times and verification activity for account security.'] },
+        { heading: 'How data is used', text: 'Your data runs the Archievo service. It is never sold or used for advertising.', items: ['Showing your academic portfolio once verified.', 'Allowing faculty admins to review and verify achievement evidence.', 'Protecting account security and acting on misuse.'] },
+        { heading: 'Sharing data', text: 'Supporting documents are only visible to authorized faculty admins. Portfolios you publish are reachable through links you share yourself.' },
+        { heading: 'Storage & security', text: 'Passwords are stored hashed, admin access is limited by role, and sessions are protected with tokens. We keep data while your account is active or until you request deletion.' },
+        { heading: 'Your rights', text: 'You may review, correct, and delete the data stored in your account.', items: ['Edit your profile and experiences from the student page.', 'Request account deletion through your faculty admin.', 'Revoke access by signing out on shared devices.'] },
+        { heading: 'Policy changes', text: 'If anything material changes, we will flag the update on this page along with its effective date.' }
+      ],
+      foot: 'Questions about your data? <a href="#contact">Reach the Archievo team</a> through Help.'
+    }
+  },
+  help: {
+    id: {
+      kind: 'support',
+      title: 'Pusat <em>Bantuan.</em>',
+      updated: 'Jawaban cepat untuk pertanyaan tersering',
+      intro: 'Sebagian besar kendala bisa diselesaikan sendiri. Mulai dari pertanyaan di bawah, atau hubungi admin fakultas bila masih buntu.',
+      faqs: [
+        { q: 'Bagaimana cara mendaftar akun?', a: 'Pilih tab Daftar pada formulir, isi nama lengkap, NIM, dan email kampus, lalu buat password minimal 8 karakter. Setelah akun terbuat kamu langsung diarahkan ke dashboard mahasiswa.' },
+        { q: 'Mengapa akun Admin tidak bisa didaftarkan?', a: 'Akun admin tidak dibuat lewat halaman pendaftaran. Akun admin disiapkan oleh pengelola sistem fakultas melalui seeder backend, sesuai ketentuan keamanan.' },
+        { q: 'Lupa password, apa yang harus dilakukan?', a: 'Masukkan email terdaftar pada formulir Masuk, klik "Lupa password?", lalu ikuti instruksi yang dikirim. Jika email tidak masuk, hubungi admin fakultas untuk reset manual.' },
+        { q: 'Berapa lama pencapaian saya diverifikasi?', a: 'Setelah kamu mengunggah dokumen pendukung, pengajuan masuk ke antrean admin fakultas. Pantau statusnya di halaman Pengalaman pada dashboard mahasiswa.' },
+        { q: 'Kenapa sertifikat saya ditolak?', a: 'Biasanya karena file tidak terbaca, dokumen tidak sesuai dengan prestasi yang diklaim, atau informasi tanggal dan penyelenggara belum lengkap. Kamu bisa memperbaiki lalu mengajukan ulang.' },
+        { q: 'Bagaimana cara membagikan portofolio?', a: 'Buka halaman Portofolio, aktifkan publikasi, lalu bagikan tautan yang muncul. Hanya pencapaian yang sudah terverifikasi yang akan tampil.' }
+      ],
+      contactTitle: 'Masih butuh bantuan?',
+      contacts: [
+        { label: 'Email fakultas', body: '<a href="mailto:fst@uinjkt.ac.id">fst@uinjkt.ac.id</a> · Senin–Jumat, 08.00–16.00 WIB' },
+        { label: 'Admin Archievo', body: 'Sertakan NIM dan tangkapan layar kendala agar penanganan lebih cepat.' },
+        { label: 'Kebijakan data', body: 'Baca <a href="#privacy">Kebijakan Privasi</a> untuk tahu bagaimana data kamu disimpan.' }
+      ]
+    },
+    en: {
+      kind: 'support',
+      title: 'Help <em>Center.</em>',
+      updated: 'Quick answers to common questions',
+      intro: 'Most issues you can solve on your own. Start with the questions below, or reach the faculty admin if you are still stuck.',
+      faqs: [
+        { q: 'How do I create an account?', a: 'Open the Sign up tab, fill in your full name, student ID, and campus email, then set a password of at least 8 characters. You are taken straight to the student dashboard afterwards.' },
+        { q: 'Why can I not register an admin account?', a: 'Admin accounts are not created from the signup page. They are provisioned by the faculty system managers through the backend seeder, for security reasons.' },
+        { q: 'I forgot my password — what now?', a: 'Enter your registered email on the Sign in form, click "Forgot password?", and follow the instructions. If no email arrives, contact the faculty admin for a manual reset.' },
+        { q: 'How long does verification take?', a: 'After you upload supporting documents, the request joins the faculty admin queue. Track the status on the Experiences page of your student dashboard.' },
+        { q: 'Why was my certificate rejected?', a: 'Usually because the file is unreadable, the document does not match the claimed achievement, or the date and organizer details are incomplete. Fix it and submit again.' },
+        { q: 'How do I share my portfolio?', a: 'Open the Portfolio page, enable publishing, then share the link it gives you. Only verified achievements appear there.' }
+      ],
+      contactTitle: 'Still need help?',
+      contacts: [
+        { label: 'Faculty email', body: '<a href="mailto:fst@uinjkt.ac.id">fst@uinjkt.ac.id</a> · Mon–Fri, 08.00–16.00 WIB' },
+        { label: 'Archievo admin', body: 'Include your student ID and a screenshot of the issue so it can be handled faster.' },
+        { label: 'Data policy', body: 'Read the <a href="#privacy">Privacy Policy</a> to see how your data is stored.' }
+      ]
+    }
+  }
+};
+
+const auxPanels = new Map();
+document.querySelectorAll('.aux-panel').forEach(node => {
+  auxPanels.set(node.dataset.aux, {
+    node,
+    body: node.querySelector('.aux-body'),
+    link: document.querySelector('a[data-aux="' + node.dataset.aux + '"]'),
+  });
+});
+const auxCloseTimers = new Map();
+
+function currentAux() {
+  let found = null;
+  auxPanels.forEach((entry, key) => {
+    if (document.body.classList.contains('aux-' + key + '-open')) found = key;
+  });
+  return found;
+}
+function isAuxOpen() { return Boolean(currentAux()); }
+
+function renderAuxSection(section, index) {
+  const items = section.items ? '<ul>' + section.items.map(item => '<li>' + item + '</li>').join('') + '</ul>' : '';
+  return '<section class="aux-section" style="--i:' + index + '"><h3><span aria-hidden="true">' + (index + 1) + '</span>' + section.heading + '</h3><p>' + section.text + '</p>' + items + '</section>';
+}
+
+function renderAuxFaq(item, index) {
+  return '<details class="aux-section" style="--i:' + index + '"><summary>' + item.q + '</summary><p>' + item.a + '</p></details>';
+}
+
+function renderAux(key) {
+  const entry = auxPanels.get(key);
+  if (!entry) return;
+  const data = auxData[key][language];
+  const meta = '<h2 id="' + key + '-title">' + data.title + '</h2><p class="aux-updated">' + data.updated + '</p>';
+  if (data.kind === 'support') {
+    const contact = '<section class="aux-section" style="--i:' + data.faqs.length + '"><h3><span aria-hidden="true">?</span>' + data.contactTitle + '</h3><ul class="aux-contact">' +
+      data.contacts.map(item => '<li><b>' + item.label + '</b>' + item.body + '</li>').join('') +
+      '</ul></section>';
+    entry.body.innerHTML = meta + '<p class="aux-intro">' + data.intro + '</p>' + data.faqs.map(renderAuxFaq).join('') + contact;
+  } else {
+    entry.body.innerHTML = meta + data.sections.map(renderAuxSection).join('') + '<p class="aux-foot">' + data.foot + '</p>';
+  }
+}
+
+function openAux(key) {
+  const entry = auxPanels.get(key);
+  if (!entry || currentAux() === key) return;
+  if (document.body.classList.contains('panel-open')) closePanel();
+  closeAux({ instant: true });
+  clearTimeout(auxCloseTimers.get(key));
+  entry.node.hidden = false;
+  renderAux(key);
+  entry.body.scrollTop = 0;
+  document.querySelectorAll('a[data-aux]').forEach(link => link.setAttribute('aria-expanded', String(link.dataset.aux === key)));
+  document.querySelectorAll('[data-panel]').forEach(link => { link.classList.remove('active'); link.removeAttribute('aria-expanded'); });
+  moveCard(() => document.body.classList.add('aux-' + key + '-open'));
+  nav.classList.remove('mobile-open');
+  document.querySelector('.mobile-menu')?.setAttribute('aria-expanded', 'false');
+  entry.body.focus({ preventScroll: true });
+}
+
+function closeAux(options) {
+  const key = currentAux();
+  if (!key) return;
+  const entry = auxPanels.get(key);
+  entry?.link?.setAttribute('aria-expanded', 'false');
+  entry?.link?.blur();
+  const hide = () => { if (currentAux() !== key && entry) entry.node.hidden = true; };
+  if (options && options.instant) {
+    document.body.classList.remove('aux-' + key + '-open');
+    hide();
+    return;
+  }
+  moveCard(() => document.body.classList.remove('aux-' + key + '-open'));
+  clearTimeout(auxCloseTimers.get(key));
+  auxCloseTimers.set(key, setTimeout(hide, 650));
+}
+
+document.querySelectorAll('a[data-aux]').forEach(link => link.addEventListener('click', event => {
+  event.preventDefault();
+  const key = link.dataset.aux;
+  if (currentAux() === key) closeAux();
+  else openAux(key);
+}));
+auxPanels.forEach(entry => {
+  entry.node.querySelector('.aux-close')?.addEventListener('click', () => closeAux());
+});
+
 const copy = {
   id: {
     nav: ['Fitur', 'Cara Kerja', 'Tentang'], hero: 'Catat pencapaian.<br><em>Bangun masa depan.</em>', intro: 'Satu ruang terpercaya bagi mahasiswa Fakultas Sains dan Teknologi untuk menyimpan, memverifikasi, dan membagikan perjalanan akademiknya.', introLine: 'Setiap langkah punya cerita.', heading: 'Mulai perjalananmu.', subheading: 'Masuk atau buat akun untuk mengelola portofolio akademikmu.', tabs: ['Masuk', 'Daftar'], roleSignin: 'Masuk sebagai', roleSignup: 'Daftar sebagai', student: 'Mahasiswa', name: 'Nama lengkap', namePlaceholder: 'Masukkan nama lengkap', email: 'Email', emailPlaceholder: 'nama@email.com', nimPlaceholder: 'Masukkan NIM', password: 'Password', passwordPlaceholder: 'Masukkan password', forgot: 'Lupa password?', terms: 'Saya menyetujui <a href="#terms">syarat dan ketentuan</a> Archievo.', submitSignin: 'Masuk ke Archievo', submitSignup: 'Buat akun Archievo', noAccount: 'Belum memiliki akun?', signupNow: 'Daftar sekarang', hasAccount: 'Sudah memiliki akun?', signinNow: 'Masuk sekarang', secure: 'Data kamu aman dan terlindungi', privacy: 'Kebijakan Privasi', help: 'Bantuan', close: 'Tutup panel informasi', menu: 'Buka navigasi', show: 'Tampilkan password', hide: 'Sembunyikan password', forgotError: 'Fitur lupa password belum tersedia. Hubungi admin fakultas untuk reset password.', clientError: 'Klien API belum termuat. Periksa koneksi ke file api-client.js.', nameError: 'Nama lengkap minimal 2 karakter.', nimError: 'NIM minimal 5 karakter.', passwordError: 'Password minimal 8 karakter.', termsError: 'Centang persetujuan syarat dan ketentuan terlebih dahulu.', loadingSignin: 'Memeriksa...', loadingSignup: 'Membuat akun...', successSignin: 'Berhasil masuk ✓', successSignup: 'Akun dibuat ✓'
@@ -121,6 +291,7 @@ function applyLanguage() {
   button.setAttribute('aria-pressed', String(language === 'en'));
   setMode(currentMode);
   if (panel.dataset.active) renderPanel(panel.dataset.active);
+  if (isAuxOpen()) renderAux(currentAux());
   if (!errorBox.hidden && errorBox.dataset.kind === 'forgot') showError(t.forgotError, 'forgot');
 }
 document.querySelector('.language')?.addEventListener('click', () => {
@@ -152,6 +323,7 @@ function setMode(mode) {
   document.getElementById('auth-form')?.setAttribute('aria-labelledby', `tab-${mode}`);
   if (roleLabel) roleLabel.textContent = signup ? copy[language].roleSignup : copy[language].roleSignin;
   signupFields.forEach(field => field.classList.toggle('hidden', !signup));
+  roleSelect.classList.toggle('hidden', !signup);
 
   // PRD §4: registrasi hanya untuk mahasiswa, akun admin dibuat lewat seeder.
   if (adminRoleOption) adminRoleOption.classList.toggle('hidden', signup);
@@ -260,9 +432,26 @@ authForm?.addEventListener('submit', async (event) => {
   }
 });
 
-document.getElementById('forgot-link')?.addEventListener('click', (event) => {
+document.getElementById('forgot-link')?.addEventListener('click', async (event) => {
   event.preventDefault();
-  showError(copy[language].forgotError, 'forgot');
+  const email = document.getElementById('email');
+  if (!email.value.trim() || !email.validity.valid) {
+    email.reportValidity();
+    email.focus();
+    return;
+  }
+  const link = event.currentTarget;
+  if (link.dataset.loading) return;
+  link.dataset.loading = 'true';
+  hideError();
+  try {
+    const result = await window.Archievo.api.post('/api/auth/forgot-password', { email: email.value.trim() }, { auth: false });
+    showError(result.message);
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    delete link.dataset.loading;
+  }
 });
 
 /* ---------- redirect otomatis bila sudah login ---------- */

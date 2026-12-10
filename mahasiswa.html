@@ -7,33 +7,58 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dashboard.css?v=profile-unified-4" />
+  <link rel="stylesheet" href="dashboard.css?v=ui-sync-13" />
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<svg class="icon-sprite" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 12v4M9 20h6M10.5 16h3l.7 4h-4.4z"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="9.5" r="2.3"/><path d="M16 20a5.5 5.5 0 0 1 5-5.4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8 15.8 6.3M8.2 13.2l7.6 4.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a1.8 1.8 0 0 0 3 0"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8 6 12l4 4M6 12h9"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M12.5 5.5 19 12l-6.5 6.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-verified" viewBox="0 0 24 24"><path d="m12 3 2.4 1.9 3-.2.9 2.9 2.4 1.8-1.2 2.8 1.2 2.8-2.4 1.8-.9 2.9-3-.2L12 21l-2.4-1.9-3 .2-.9-2.9L3.3 14.6 4.5 11.8 3.3 9l2.4-1.8.9-2.9 3 .2z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.5-2.5a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.5 2.5a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+  <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m16 9.5-2.5 2.5 2.5 2.5"/></symbol>
+  <symbol id="i-panel-right" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16"/><path d="m13.5 9.5 2.5 2.5-2.5 2.5"/></symbol>
+</svg>
+
+<div class="shell" id="shell">
+  <aside class="sidebar" id="sidebar">
     <div class="brand" aria-label="Archievo">
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="brand-name">archievo</span>
+      <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-controls="side-nav" aria-expanded="true" title="Sembunyikan menu" aria-label="Sembunyikan menu">
+        <svg class="ico toggle-open" aria-hidden="true"><use href="#i-panel-left"/></svg>
+        <svg class="ico toggle-closed" aria-hidden="true"><use href="#i-panel-right"/></svg>
+      </button>
     </div>
     <small>Menu mahasiswa</small>
-    <nav class="nav" id="side-nav">
-      <a href="#dashboard" data-view="dashboard" class="active"><span>▦</span> Dashboard</a>
-      <a href="#profil" data-view="profil"><span>♙</span> Profil Saya</a>
-      <a href="#prestasi" data-view="prestasi"><span>★</span> Prestasi</a>
-      <a href="#organisasi" data-view="organisasi"><span>◈</span> Organisasi</a>
-      <a href="#pelatihan" data-view="pelatihan"><span>✎</span> Pelatihan</a>
-      <a href="#portofolio" data-view="portofolio"><span>◎</span> Portofolio Saya</a>
-      <a href="#notifikasi" data-view="notifikasi"><span>✉</span> Notifikasi <span class="count hidden" id="notif-count">0</span></a>
+    <nav class="nav" id="side-nav" aria-label="Navigasi utama">
+      <a href="#dashboard" data-view="dashboard" class="active"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> <span class="label">Dashboard</span></a>
+      <a href="#profil" data-view="profil"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> <span class="label">Profil Saya</span></a>
+      <a href="#prestasi" data-view="prestasi"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> <span class="label">Prestasi</span></a>
+      <a href="#organisasi" data-view="organisasi"><svg class="ico" aria-hidden="true"><use href="#i-team"/></svg> <span class="label">Organisasi</span></a>
+      <a href="#pelatihan" data-view="pelatihan"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg> <span class="label">Pelatihan</span></a>
+      <a href="#portofolio" data-view="portofolio"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> <span class="label">Portofolio Saya</span></a>
+      <a href="#notifikasi" data-view="notifikasi"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> <span class="label">Notifikasi</span> <span class="count hidden" id="notif-count">0</span></a>
     </nav>
-    <button class="btn ghost logout" id="logout-btn" type="button">← Logout</button>
+    <button class="btn ghost logout" id="logout-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> <span class="label">Logout</span></button>
   </aside>
 
   <main class="main">
     <div class="topbar">
       <div>
         <h1 id="page-title">Dashboard</h1>
-        <p class="greeting" id="greeting">Memuat…</p>
+        <p class="greeting" id="greeting">Memuat...</p>
       </div>
       <div class="actions" id="quick-actions"></div>
     </div>
@@ -42,6 +67,6 @@
 </div>
 
 <script src="api-client.js"></script>
-<script src="mahasiswa.js?v=profile-unified-4"></script>
+<script src="mahasiswa.js?v=ui-sync-13"></script>
 </body>
 </html>
