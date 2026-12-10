@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  const API_BASE = global.ARCHIEVO_API || 'http://localhost:8000';
+  const API_BASE = global.ARCHIEVO_API || 'http://localhost:8001';
   const TOKEN_KEY = 'archievo_token';
   const USER_KEY = 'archievo_user';
 

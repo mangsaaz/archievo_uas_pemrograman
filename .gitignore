@@ -19,6 +19,9 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 !backend/uploads/**/.gitkeep
 
+# ---- Log server lokal ----
+*.log
+
 # ---- OS / editor ----
 .DS_Store
 Thumbs.db

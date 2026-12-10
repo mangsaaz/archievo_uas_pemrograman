@@ -43,7 +43,9 @@ def _profile(user_id: int) -> dict:
 
 @router.get("")
 def get_profile(user=Depends(require_student)):
-    return _serialize(_profile(user["id"]))
+    result = _serialize(_profile(user["id"]))
+    result["email"] = user["email"]
+    return result
 
 
 @router.put("")
@@ -72,6 +74,8 @@ def update_profile(data: ProfileUpdate, user=Depends(require_student)):
 
 @router.post("/photo")
 def upload_photo(file: UploadFile = File(...), user=Depends(require_student)):
+    if (file.content_type or "").lower() not in {"image/jpeg", "image/png"}:
+        raise HTTPException(status_code=400, detail="Foto harus berupa JPG atau PNG.")
     profile = _profile(user["id"])
     meta = save_upload(file, "profiles")
     delete_upload(profile.get("photo"))

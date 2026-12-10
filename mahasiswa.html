@@ -7,12 +7,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="dashboard.css?v=profile-unified-4" />
 </head>
 <body>
 <div class="shell">
   <aside class="sidebar">
-    <div class="brand"><i></i><i></i><i></i> archievo</div>
+    <div class="brand" aria-label="Archievo">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">archievo</span>
+    </div>
     <small>Menu mahasiswa</small>
     <nav class="nav" id="side-nav">
       <a href="#dashboard" data-view="dashboard" class="active"><span>▦</span> Dashboard</a>
@@ -39,6 +42,6 @@
 </div>
 
 <script src="api-client.js"></script>
-<script src="mahasiswa.js"></script>
+<script src="mahasiswa.js?v=profile-unified-4"></script>
 </body>
 </html>

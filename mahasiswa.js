@@ -134,38 +134,89 @@
     greeting.textContent = 'Kelola identitas akademik dan tautan profesionalmu.';
 
     host.innerHTML = `
-      <div class="card section">
-        <h2>Data profil <span class="badge badge-verified">${p.completeness}% lengkap</span></h2>
+      <div class="profile-layout card">
+      <aside class="section profile-media">
+        <div class="profile-avatar" id="profile-avatar">${escapeHtml((p.full_name || "M").slice(0, 1).toUpperCase())}</div>
+        <h2 id="profile-display-name">${escapeHtml(p.full_name)}</h2>
+        <p class="muted">${escapeHtml(p.study_program || "Program studi belum diisi")}</p>
+        <button class="btn ghost" type="button" id="change-photo">${p.photo ? "Ganti foto" : "Unggah foto"}</button>
+        <p class="muted">JPG atau PNG · maksimal 5 MB</p>
+        <hr>
+        <h3>Curriculum vitae</h3>
+        <p class="muted" id="cv-status">${p.cv_file ? "CV PDF sudah diunggah. Hanya Anda dan admin yang dapat mengaksesnya." : "Belum ada CV. Unggah dokumen PDF untuk melengkapi profil Anda."}</p>
+        <div class="actions"><button class="btn ghost small" type="button" id="open-cv" ${p.cv_file ? "" : "hidden"}>Unduh CV</button><button class="btn ghost small" type="button" id="change-cv">${p.cv_file ? "Ganti CV" : "Unggah CV"}</button></div>
+        <p class="muted">PDF · maksimal 5 MB. Tidak dipublikasikan di portofolio.</p>
+        <p id="profile-upload-status" class="muted" role="status" aria-live="polite"></p>
+      </aside>
+      <div class="section profile-editor">
+        <div class="profile-heading"><div><h2>Data profil</h2><p class="muted" id="profile-mode-status" role="status">Informasi pribadi dan identitas akademik Anda.</p></div><span class="badge badge-verified">${p.completeness}% lengkap</span></div>
         <form id="profile-form" class="form-grid">
-          <div class="field"><label class="field-label">Nama lengkap</label><input name="full_name" value="${escapeHtml(p.full_name)}" required></div>
-          <div class="field"><label class="field-label">NIM</label><input name="nim" value="${escapeHtml(p.nim)}" disabled></div>
-          <div class="field"><label class="field-label">Nomor telepon</label><input name="phone" value="${escapeHtml(p.phone || '')}" placeholder="08xx" /></div>
-          <div class="field"><label class="field-label">Program studi</label><input name="study_program" value="${escapeHtml(p.study_program || '')}" /></div>
-          <div class="field"><label class="field-label">Fakultas</label><input name="faculty" value="${escapeHtml(p.faculty || '')}" /></div>
-          <div class="field"><label class="field-label">Angkatan</label><input name="generation" type="number" min="1900" max="2100" value="${p.generation || ''}" /></div>
-          <div class="field full"><label class="field-label">Bio singkat</label><textarea name="bio" maxlength="1000">${escapeHtml(p.bio || '')}</textarea></div>
-          <div class="field"><label class="field-label">Motto</label><input name="motto" value="${escapeHtml(p.motto || '')}" /></div>
-          <div class="field"><label class="field-label">Alamat</label><input name="address" value="${escapeHtml(p.address || '')}" /></div>
-          <div class="field"><label class="field-label">LinkedIn</label><input name="linkedin_url" value="${escapeHtml(p.linkedin_url || '')}" placeholder="https://linkedin.com/in/..." /></div>
-          <div class="field"><label class="field-label">GitHub</label><input name="github_url" value="${escapeHtml(p.github_url || '')}" placeholder="https://github.com/..." /></div>
-          <div class="field"><label class="field-label">Website / Instagram</label><input name="website_url" value="${escapeHtml(p.website_url || '')}" placeholder="https://..." /></div>
-          <div class="field"><label class="field-label">Keahlian (pisahkan dengan koma)</label><input name="skills" value="${escapeHtml((p.skills || []).join(', '))}" /></div>
-          <div class="field"><label class="field-label">Bahasa dikuasai</label><input name="languages" value="${escapeHtml((p.languages || []).join(', '))}" /></div>
+          <h3 class="full profile-section-title">Identitas akademik</h3>
+          <div class="field full"><label class="field-label">Email akun</label><input type="email" value="${escapeHtml(p.email || user.email || '')}" readonly><small class="muted">Email digunakan untuk masuk dan tidak dapat diubah di halaman ini.</small></div>
+          <div class="field"><label class="field-label" for="profile-full_name">Nama lengkap</label><input id="profile-full_name" name="full_name" value="${escapeHtml(p.full_name)}" required></div>
+          <div class="field"><label class="field-label" for="profile-nim">NIM</label><input id="profile-nim" name="nim" value="${escapeHtml(p.nim)}" disabled></div>
+          <div class="field"><label class="field-label" for="profile-phone">Nomor telepon</label><input id="profile-phone" name="phone" value="${escapeHtml(p.phone || '')}" placeholder="08xx" /></div>
+          <div class="field"><label class="field-label" for="profile-study_program">Program studi</label><input id="profile-study_program" name="study_program" value="${escapeHtml(p.study_program || '')}" /></div>
+          <div class="field"><label class="field-label" for="profile-faculty">Fakultas</label><input id="profile-faculty" name="faculty" value="${escapeHtml(p.faculty || '')}" /></div>
+          <div class="field"><label class="field-label" for="profile-generation">Angkatan</label><input id="profile-generation" name="generation" type="number" min="1900" max="2100" value="${p.generation || ''}" /></div>
+          <h3 class="full profile-section-title">Tentang dan kontak profesional</h3>
+          <div class="field full"><label class="field-label" for="profile-bio">Bio singkat</label><textarea id="profile-bio" name="bio" maxlength="1000">${escapeHtml(p.bio || '')}</textarea></div>
+          <div class="field"><label class="field-label" for="profile-motto">Motto</label><input id="profile-motto" name="motto" value="${escapeHtml(p.motto || '')}" /></div>
+          <div class="field"><label class="field-label" for="profile-address">Alamat</label><input id="profile-address" name="address" value="${escapeHtml(p.address || '')}" /></div>
+          <div class="field"><label class="field-label" for="profile-linkedin_url">LinkedIn</label><input id="profile-linkedin_url" name="linkedin_url" value="${escapeHtml(p.linkedin_url || '')}" placeholder="https://linkedin.com/in/..." /></div>
+          <div class="field"><label class="field-label" for="profile-github_url">GitHub</label><input id="profile-github_url" name="github_url" value="${escapeHtml(p.github_url || '')}" placeholder="https://github.com/..." /></div>
+          <div class="field"><label class="field-label" for="profile-website_url">Website pribadi</label><input id="profile-website_url" name="website_url" value="${escapeHtml(p.website_url || '')}" placeholder="https://..." /></div>
+          <div class="field"><label class="field-label" for="profile-instagram_url">Instagram</label><input id="profile-instagram_url" name="instagram_url" value="${escapeHtml(p.instagram_url || '')}" placeholder="https://instagram.com/..." /></div>
+          <div class="field"><label class="field-label" for="profile-skills">Keahlian (pisahkan dengan koma)</label><input id="profile-skills" name="skills" value="${escapeHtml((p.skills || []).join(', '))}" /></div>
+          <div class="field"><label class="field-label" for="profile-languages">Bahasa dikuasai</label><input id="profile-languages" name="languages" value="${escapeHtml((p.languages || []).join(', '))}" /></div>
+          <h3 class="full profile-section-title">Privasi portofolio</h3>
           <div class="field"><label class="field-label">Publikasi portofolio</label>
             <select name="is_public"><option value="1"${p.is_public ? ' selected' : ''}>Publik</option><option value="0"${p.is_public ? '' : ' selected'}>Privat</option></select></div>
           <div class="field"><label class="field-label">Tampilkan kontak di portofolio</label>
             <select name="show_contact"><option value="0"${p.show_contact ? '' : ' selected'}>Sembunyikan</option><option value="1"${p.show_contact ? ' selected' : ''}>Tampilkan</option></select></div>
-          <div class="full actions" style="margin-top:6px">
-            <button class="btn" type="submit">Simpan perubahan</button>
-            <label class="btn ghost small" style="cursor:pointer">Unggah foto<input type="file" id="photo-input" accept="image/png,image/jpeg" hidden></label>
-            <label class="btn ghost small" style="cursor:pointer">Unggah CV (PDF)<input type="file" id="cv-input" accept="application/pdf" hidden></label>
+          <div class="full actions profile-save">
+            <button class="btn ghost" type="button" id="edit-profile">Edit profil</button>
+            <button class="btn profile-primary" type="submit" hidden>Simpan perubahan</button>
+            <button class="btn ghost" type="button" id="cancel-profile" hidden>Batal</button>
+            <label hidden>Foto<input type="file" id="photo-input" accept="image/png,image/jpeg" hidden></label>
+            <label hidden>CV<input type="file" id="cv-input" accept="application/pdf" hidden></label>
           </div>
         </form>
-      </div>`;
+      </div></div>`;
 
     const form = document.getElementById('profile-form');
+    const editButton = document.getElementById('edit-profile');
+    const cancelButton = document.getElementById('cancel-profile');
+    const submitButton = form.querySelector('[type=submit]');
+    const editableFields = [...form.querySelectorAll('input[name]:not([name=nim]), textarea[name], select[name]')];
+    let editing = false;
+    let uploading = false;
+    let snapshot = {};
+    function setEditMode(enabled) {
+      editing = enabled;
+      host.querySelector('.profile-editor').classList.toggle('is-editing', enabled);
+      editableFields.forEach((field) => { field.disabled = !enabled; });
+      for (const id of ['change-photo', 'change-cv']) document.getElementById(id).hidden = !enabled;
+      editButton.disabled = enabled;
+      submitButton.hidden = !enabled;
+      cancelButton.hidden = !enabled;
+      document.getElementById('profile-mode-status').textContent = enabled
+        ? 'Mode edit aktif. Simpan perubahan setelah selesai. Foto dan CV disimpan langsung saat diunggah.'
+        : 'Informasi pribadi dan identitas akademik Anda.';
+    }
+    editButton.onclick = () => {
+      snapshot = Object.fromEntries(editableFields.map((field) => [field.name, field.value]));
+      setEditMode(true);
+      document.getElementById('profile-full_name').focus();
+    };
+    cancelButton.onclick = () => {
+      editableFields.forEach((field) => { field.value = snapshot[field.name]; });
+      setEditMode(false);
+    };
+    setEditMode(false);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (!editing || uploading) return;
       const data = new FormData(form);
       const payload = {
         full_name: data.get('full_name'), phone: data.get('phone') || null,
@@ -173,32 +224,103 @@
         generation: data.get('generation') ? Number(data.get('generation')) : null,
         bio: data.get('bio') || null, motto: data.get('motto') || null, address: data.get('address') || null,
         linkedin_url: data.get('linkedin_url') || null, github_url: data.get('github_url') || null,
-        website_url: data.get('website_url') || null,
+        website_url: data.get('website_url') || null, instagram_url: data.get('instagram_url') || null,
         skills: (data.get('skills') || '').split(',').map((s) => s.trim()).filter(Boolean),
         languages: (data.get('languages') || '').split(',').map((s) => s.trim()).filter(Boolean),
         is_public: data.get('is_public') === '1', show_contact: data.get('show_contact') === '1',
       };
+      const saveButton = form.querySelector('[type=submit]');
+      saveButton.disabled = true;
+      saveButton.textContent = 'Menyimpan...';
+      cancelButton.disabled = true;
+      editableFields.forEach((field) => { field.disabled = true; });
       try {
-        await api.put('/api/profile', payload);
+        const saved = await api.put('/api/profile', payload);
+        host.querySelector('.badge').textContent = saved.completeness + '% lengkap';
         toast('Profil tersimpan.', 'success');
-        render('profil');
+        document.getElementById('profile-display-name').textContent = payload.full_name;
+        host.querySelector('.profile-media > .muted').textContent = payload.study_program || 'Program studi belum diisi';
+        Object.assign(p, saved);
+        setEditMode(false);
       } catch (error) { toast(error.message, 'error'); }
+      finally {
+        editableFields.forEach((field) => { field.disabled = !editing; });
+        cancelButton.disabled = false;
+        saveButton.disabled = false; saveButton.textContent = 'Simpan perubahan';
+      }
     });
 
-    document.getElementById('photo-input').addEventListener('change', async (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
-      try { await api.upload('/api/profile/photo', file); toast('Foto profil diperbarui.', 'success'); render('profil'); }
-      catch (error) { toast(error.message, 'error'); }
-    });
-
-    document.getElementById('cv-input').addEventListener('change', async (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
-      try { await api.upload('/api/profile/cv', file); toast('CV diperbarui.', 'success'); }
-      catch (error) { toast(error.message, 'error'); }
-    });
-  };
+    // Fetch private files with the bearer token; img/link requests cannot attach it.
+    const avatar = document.getElementById('profile-avatar');
+    const uploadStatus = document.getElementById('profile-upload-status');
+    let photoUrl;
+    const releasePhoto = () => { if (photoUrl) URL.revokeObjectURL(photoUrl); };
+    window.addEventListener('hashchange', releasePhoto, { once: true });
+    async function readFile(path) {
+      const response = await fetch(api.fileUrl(path), { headers: { Authorization: 'Bearer ' + auth.token } });
+      if (!response.ok) throw new Error('Berkas tidak dapat dimuat.');
+      return response.blob();
+    }
+    async function showPhoto(path) {
+      try {
+        const blob = await readFile(path);
+        if (!avatar.isConnected) return;
+        releasePhoto();
+        photoUrl = URL.createObjectURL(blob);
+        const img = document.createElement('img');
+        img.src = photoUrl;
+        img.alt = 'Foto profil ' + p.full_name;
+        avatar.replaceChildren(img);
+      } catch { uploadStatus.textContent = 'Foto tidak dapat dimuat. Silakan unggah ulang foto Anda.'; }
+    }
+    if (p.photo) showPhoto(p.photo);
+    document.getElementById('change-photo').onclick = () => document.getElementById('photo-input').click();
+    document.getElementById('change-cv').onclick = () => document.getElementById('cv-input').click();
+    document.getElementById('open-cv').onclick = async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const url = URL.createObjectURL(await readFile(p.cv_file));
+        const link = document.createElement('a');
+        link.href = url; link.download = 'CV-' + p.nim + '.pdf';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch { toast('CV tidak dapat dibuka. Coba lagi atau unggah ulang.', 'error'); }
+      finally { button.disabled = false; }
+    };
+    for (const kind of ['photo', 'cv']) {
+      document.getElementById(kind + '-input').addEventListener('change', async (event) => {
+        const file = event.target.files[0];
+        if (!file || !editing || uploading) return;
+        const allowed = kind === 'photo' ? ['image/jpeg', 'image/png'] : ['application/pdf'];
+        if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
+          toast(kind === 'photo' ? 'Pilih JPG/PNG maksimal 5 MB.' : 'Pilih PDF maksimal 5 MB.', 'error');
+          event.target.value = ''; return;
+        }
+        const button = document.getElementById('change-' + kind);
+        uploading = true;
+        for (const id of ['change-photo', 'change-cv']) document.getElementById(id).disabled = true;
+        submitButton.disabled = true; cancelButton.disabled = true;
+        uploadStatus.textContent = 'Mengunggah ' + (kind === 'photo' ? 'foto' : 'CV') + '...';
+        try {
+          const result = await api.upload('/api/profile/' + kind, file);
+          if (kind === 'photo') { p.photo = result.photo; await showPhoto(p.photo); button.textContent = 'Ganti foto'; }
+          else {
+            p.cv_file = result.cv_file;
+            document.getElementById('open-cv').hidden = false;
+            document.getElementById('cv-status').textContent = 'CV PDF sudah diunggah. Hanya Anda dan admin yang dapat mengaksesnya.';
+            button.textContent = 'Ganti CV';
+          }
+          uploadStatus.textContent = 'Berhasil diunggah. Perubahan form Anda tetap tersimpan di halaman ini.';
+        } catch (error) { uploadStatus.textContent = error.message; }
+        finally {
+          uploading = false;
+          for (const id of ['change-photo', 'change-cv']) document.getElementById(id).disabled = false;
+          submitButton.disabled = false; cancelButton.disabled = false;
+          event.target.value = '';
+        }
+      });
+    }  };
 
   /* ---------- helper tabel generik ---------- */
   function listView(config) {
