@@ -6,6 +6,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
+from .services.contacts import PLATFORMS
+
 
 class RegisterIn(BaseModel):
     name: str = Field(min_length=2, max_length=120)
@@ -64,6 +66,70 @@ class ProfileUpdate(BaseModel):
         if value is not None and value and not value.startswith(("https://", "http://")):
             raise ValueError("URL harus dimulai dengan http:// atau https://")
         return value
+
+
+class ContactIn(BaseModel):
+    platform: str
+    label: str | None = Field(default=None, max_length=60)
+    value: str = Field(min_length=1, max_length=300)
+
+    @field_validator("platform")
+    @classmethod
+    def valid_platform(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value not in PLATFORMS:
+            raise ValueError("Platform kontak tidak didukung.")
+        return value
+
+    @field_validator("value")
+    @classmethod
+    def strip_value(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Isi kontak tidak boleh kosong.")
+        return value
+
+    @field_validator("label")
+    @classmethod
+    def strip_label(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        return value.strip() or None
+
+
+class ContactUpdate(BaseModel):
+    platform: str | None = None
+    label: str | None = Field(default=None, max_length=60)
+    value: str | None = Field(default=None, min_length=1, max_length=300)
+
+    @field_validator("platform")
+    @classmethod
+    def valid_platform(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip().lower()
+        if value not in PLATFORMS:
+            raise ValueError("Platform kontak tidak didukung.")
+        return value
+
+    @field_validator("value")
+    @classmethod
+    def strip_value(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Isi kontak tidak boleh kosong.")
+        return value
+
+    @field_validator("label")
+    @classmethod
+    def strip_label(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        return value.strip() or None
 
 
 class AchievementIn(BaseModel):

@@ -44,6 +44,18 @@ STATEMENTS: list[str] = [
     )
     """,
     """
+    create table if not exists profile_contacts (
+      id integer primary key autoincrement,
+      user_id integer not null references users(id) on delete cascade,
+      platform text not null,
+      label text,
+      value text not null,
+      sort_order integer not null default 0,
+      created_at text not null default (datetime('now')),
+      updated_at text not null default (datetime('now'))
+    )
+    """,
+    """
     create table if not exists achievements (
       id integer primary key autoincrement,
       user_id integer not null references users(id) on delete cascade,
@@ -144,6 +156,7 @@ STATEMENTS: list[str] = [
     "create index if not exists idx_organizations_user on organizations(user_id)",
     "create index if not exists idx_trainings_user on trainings(user_id)",
     "create index if not exists idx_notifications_user on notifications(user_id, is_read)",
+    "create index if not exists idx_profile_contacts_user on profile_contacts(user_id)",
     "create index if not exists idx_documents_achievement on achievement_documents(achievement_id)",
 ]
 

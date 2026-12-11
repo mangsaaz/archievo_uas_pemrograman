@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 
 from ..db import query_all, query_one
 from ..security import current_user
+from ..services.contacts import contacts_for
 from ..services.helpers import paginate
 
 router = APIRouter(prefix="/api", tags=["Portofolio Publik"])
@@ -59,6 +60,7 @@ def public_portfolio(identifier: str):
         "name": profile["full_name"],
         "slug": profile["slug"],
         "nim": profile["nim"],
+        "phone": profile["phone"],
         "study_program": profile["study_program"],
         "faculty": profile["faculty"],
         "generation": profile["generation"],
@@ -73,6 +75,7 @@ def public_portfolio(identifier: str):
             "website": profile["website_url"],
             "instagram": profile["instagram_url"],
         },
+        "contacts": contacts_for(user_id, profile),
         "contact": None,
         "stats": {
             "achievements": len(achievements),

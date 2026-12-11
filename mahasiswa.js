@@ -8,6 +8,14 @@
   const user = guard('student');
   if (!user) return;
 
+  /* Versi aset halaman portofolio publik. Naikkan angka ini setiap portfolio.html/
+     portfolio.js diubah, supaya tab portofolio yang dibuka dari dashboard tidak
+     memakai cache lama. */
+  const PORTFOLIO_BUILD = 'deck-8';
+  const portfolioBase = () => `${location.origin}${location.pathname.replace('mahasiswa.html', '')}portfolio.html`;
+  const portfolioPath = (slug) => `${portfolioBase()}?u=${encodeURIComponent(slug)}`;
+  const portfolioPreviewUrl = (slug) => `${portfolioPath(slug)}&v=${PORTFOLIO_BUILD}`;
+
   const titles = {
     dashboard: 'title.dashboard', profil: 'title.profil', prestasi: 'title.prestasi',
     organisasi: 'title.organisasi', pelatihan: 'title.pelatihan',
@@ -28,6 +36,48 @@
     'Fakultas': 'Faculty', 'Program Studi': 'Study Program',
   };
   const TRAINING_TYPES = ['Pelatihan', 'Seminar'];
+
+  /* Platform kontak pribadi. `prefix` dipakai untuk membentuk tautan dari username. */
+  const CONTACT_PLATFORMS = [
+    { key: 'linkedin', name: 'LinkedIn', mark: 'in', color: '#0a66c2', placeholder: 'kasandiika', example: 'kasandiika', prefix: 'https://www.linkedin.com/in/' },
+    { key: 'instagram', name: 'Instagram', mark: 'IG', color: '#d62976', placeholder: '@kasandiika', example: '@kasandiika', prefix: 'https://instagram.com/' },
+    { key: 'x', name: 'X (Twitter)', mark: 'X', color: '#0f1419', placeholder: '@kasandiika', example: '@kasandiika', prefix: 'https://x.com/' },
+    { key: 'youtube', name: 'YouTube', mark: 'YT', color: '#ff0033', placeholder: '@kasandiika', example: '@kasandiika', prefix: 'https://youtube.com/@' },
+    { key: 'tiktok', name: 'TikTok', mark: 'TT', color: '#010101', placeholder: '@kasandiika', example: '@kasandiika', prefix: 'https://tiktok.com/@' },
+    { key: 'github', name: 'GitHub', mark: 'GH', color: '#24292f', placeholder: 'kasandiika', example: 'kasandiika', prefix: 'https://github.com/' },
+    { key: 'facebook', name: 'Facebook', mark: 'FB', color: '#1877f2', placeholder: 'kasandiika', example: 'kasandiika', prefix: 'https://facebook.com/' },
+    { key: 'threads', name: 'Threads', mark: '@', color: '#101010', placeholder: '@kasandiika', example: '@kasandiika', prefix: 'https://www.threads.net/@' },
+    { key: 'telegram', name: 'Telegram', mark: 'TG', color: '#229ed9', placeholder: '@kasandiika', example: '@kasandiika', prefix: 'https://t.me/' },
+    { key: 'whatsapp', name: 'WhatsApp', mark: 'WA', color: '#25d366', placeholder: '081234567890', example: '081234567890' },
+    { key: 'website', name: 'Website', mark: 'Web', color: '#0f766e', labelKey: 'prof.contactWebsite', placeholder: 'kasandiika.com', example: 'kasandiika.com' },
+    { key: 'other', name: 'Lainnya', mark: '＋', color: '#64748b', labelKey: 'prof.contactOther', placeholder: 'behance.net/kasandiika', example: 'behance.net/kasandiika' },
+  ];
+
+  const contactPlatform = (key) =>
+    CONTACT_PLATFORMS.find((item) => item.key === key) || CONTACT_PLATFORMS[CONTACT_PLATFORMS.length - 1];
+
+  function contactPlatformName(contact) {
+    if (contact.platform === 'other' && contact.label) return contact.label;
+    const meta = contactPlatform(contact.platform);
+    return meta.labelKey ? t(meta.labelKey) : meta.name;
+  }
+
+  /* Ubah username menjadi tautan; terima juga URL lengkap yang sudah ditempel. */
+  function contactUrl(platform, rawValue) {
+    const value = (rawValue || '').trim();
+    if (!value) return '';
+    if (/^https?:\/\//i.test(value)) return value;
+    if (platform === 'whatsapp') {
+      let digits = value.replace(/\D/g, '');
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      return digits ? 'https://wa.me/' + digits : '';
+    }
+    const handle = value.replace(/^@+/, '').replace(/\/+$/, '').replace(/\s+/g, '');
+    if (!handle) return '';
+    const meta = contactPlatform(platform);
+    if (meta.prefix) return meta.prefix + handle;
+    return 'https://' + handle;
+  }
 
   const host = document.getElementById('view-host');
   const pageTitle = document.getElementById('page-title');
@@ -261,14 +311,17 @@
           <div class="field"><label class="field-label" for="profile-study_program">${t('prof.studyProgram')}</label><input id="profile-study_program" name="study_program" value="${escapeHtml(p.study_program || '')}" /></div>
           <div class="field"><label class="field-label" for="profile-faculty">${t('prof.faculty')}</label><input id="profile-faculty" name="faculty" value="${escapeHtml(p.faculty || '')}" /></div>
           <div class="field"><label class="field-label" for="profile-generation">${t('prof.generation')}</label><input id="profile-generation" name="generation" type="number" min="1900" max="2100" value="${p.generation || ''}" /></div>
+          <h3 class="full profile-section-title">${t('prof.sectionContacts')}</h3>
+          <div class="full contact-block">
+            <div class="contact-block-head">
+              <button class="btn ghost small" type="button" id="add-contact" hidden><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> ${t('prof.addContact')}</button>
+            </div>
+            <div class="contact-list" id="contact-list"></div>
+          </div>
           <h3 class="full profile-section-title">${t('prof.sectionContact')}</h3>
           <div class="field full"><label class="field-label" for="profile-bio">${t('prof.bio')}</label><textarea id="profile-bio" name="bio" maxlength="1000">${escapeHtml(p.bio || '')}</textarea></div>
           <div class="field"><label class="field-label" for="profile-motto">${t('prof.motto')}</label><input id="profile-motto" name="motto" value="${escapeHtml(p.motto || '')}" /></div>
           <div class="field"><label class="field-label" for="profile-address">${t('prof.address')}</label><input id="profile-address" name="address" value="${escapeHtml(p.address || '')}" /></div>
-          <div class="field"><label class="field-label" for="profile-linkedin_url">LinkedIn</label><input id="profile-linkedin_url" name="linkedin_url" value="${escapeHtml(p.linkedin_url || '')}" placeholder="https://linkedin.com/in/..." /></div>
-          <div class="field"><label class="field-label" for="profile-github_url">GitHub</label><input id="profile-github_url" name="github_url" value="${escapeHtml(p.github_url || '')}" placeholder="https://github.com/..." /></div>
-          <div class="field"><label class="field-label" for="profile-website_url">${t('prof.website')}</label><input id="profile-website_url" name="website_url" value="${escapeHtml(p.website_url || '')}" placeholder="https://..." /></div>
-          <div class="field"><label class="field-label" for="profile-instagram_url">Instagram</label><input id="profile-instagram_url" name="instagram_url" value="${escapeHtml(p.instagram_url || '')}" placeholder="https://instagram.com/..." /></div>
           <div class="field"><label class="field-label" for="profile-skills">${t('prof.skills')}</label><input id="profile-skills" name="skills" value="${escapeHtml((p.skills || []).join(', '))}" /></div>
           <div class="field"><label class="field-label" for="profile-languages">${t('prof.languages')}</label><input id="profile-languages" name="languages" value="${escapeHtml((p.languages || []).join(', '))}" /></div>
           <div class="full actions profile-save">
@@ -294,7 +347,7 @@
       host.querySelector('.profile-editor').classList.toggle('is-editing', enabled);
       host.querySelector('.profile-layout').classList.toggle('is-editing', enabled);
       editableFields.forEach((field) => { field.disabled = !enabled; });
-      for (const id of ['change-photo', 'change-cv']) document.getElementById(id).hidden = !enabled;
+      for (const id of ['change-photo', 'change-cv', 'add-contact']) document.getElementById(id).hidden = !enabled;
       editButton.hidden = enabled;
       submitButton.hidden = !enabled;
       cancelButton.hidden = !enabled;
@@ -321,8 +374,6 @@
         study_program: data.get('study_program') || null, faculty: data.get('faculty') || null,
         generation: data.get('generation') ? Number(data.get('generation')) : null,
         bio: data.get('bio') || null, motto: data.get('motto') || null, address: data.get('address') || null,
-        linkedin_url: data.get('linkedin_url') || null, github_url: data.get('github_url') || null,
-        website_url: data.get('website_url') || null, instagram_url: data.get('instagram_url') || null,
         skills: (data.get('skills') || '').split(',').map((s) => s.trim()).filter(Boolean),
         languages: (data.get('languages') || '').split(',').map((s) => s.trim()).filter(Boolean),
       };
@@ -346,6 +397,145 @@
         saveButton.disabled = false; saveButton.textContent = t('prof.save');
       }
     });
+
+    /* ---------- Kontak pribadi (tambah/ubah/hapus langsung ke API) ---------- */
+    let contacts = Array.isArray(p.contacts) ? [...p.contacts] : [];
+    const contactList = document.getElementById('contact-list');
+
+    function contactCard(item) {
+      const meta = contactPlatform(item.platform);
+      const url = item.url || contactUrl(item.platform, item.value);
+      const value = url
+        ? `<a class="contact-value" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.value)}</a>`
+        : `<span class="contact-value">${escapeHtml(item.value)}</span>`;
+      return `<article class="contact-item">
+        <span class="contact-mark" style="--mark-color:${meta.color}" aria-hidden="true">${escapeHtml(meta.mark)}</span>
+        <div class="contact-body">
+          <span class="contact-platform">${escapeHtml(contactPlatformName(item))}</span>
+          ${value}
+        </div>
+        <div class="contact-actions">
+          <button class="icon-btn" type="button" data-edit-contact="${item.id}" title="${t('prof.contactEdit')}" aria-label="${t('prof.contactEdit')}"><svg class="ico" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+          <button class="icon-btn is-danger" type="button" data-delete-contact="${item.id}" title="${t('prof.contactDelete')}" aria-label="${t('prof.contactDelete')}"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></button>
+        </div>
+      </article>`;
+    }
+
+    function renderContacts() {
+      contactList.innerHTML = contacts.length
+        ? contacts.map(contactCard).join('')
+        : `<p class="contact-empty">${t('prof.contactEmpty')}</p>`;
+    }
+
+    contactList.addEventListener('click', async (event) => {
+      const editButton = event.target.closest('[data-edit-contact]');
+      if (editButton) {
+        const contact = contacts.find((item) => item.id === Number(editButton.dataset.editContact));
+        if (contact) openContactPicker(contact);
+        return;
+      }
+      const deleteButton = event.target.closest('[data-delete-contact]');
+      if (!deleteButton) return;
+      const contact = contacts.find((item) => item.id === Number(deleteButton.dataset.deleteContact));
+      if (!contact) return;
+      const name = contactPlatformName(contact);
+      if (!(await confirmAction(t('prof.contactDeleteConfirm', { name })))) return;
+      try {
+        await api.del('/api/profile/contacts/' + contact.id);
+        contacts = contacts.filter((item) => item.id !== contact.id);
+        renderContacts();
+        toast(t('prof.contactDeleted'), 'success');
+      } catch (error) { toast(error.message, 'error'); }
+    });
+
+    function contactHint(platform) {
+      if (platform === 'whatsapp') return t('prof.contactHintWhatsapp');
+      if (platform === 'website' || platform === 'other') return t('prof.contactHintWebsite');
+      return t('prof.contactHintGeneric');
+    }
+
+    function openContactPicker(existing) {
+      const modal = openModal(`
+        <h2>${t('prof.contactPickTitle')}</h2>
+        <p class="muted">${t('prof.contactPickSubtitle')}</p>
+        <div class="platform-grid">
+          ${CONTACT_PLATFORMS.map((meta) => `
+            <button class="platform-option${existing && existing.platform === meta.key ? ' is-active' : ''}" type="button" data-platform="${meta.key}">
+              <span class="contact-mark" style="--mark-color:${meta.color}" aria-hidden="true">${escapeHtml(meta.mark)}</span>
+              <span>${escapeHtml(meta.labelKey ? t(meta.labelKey) : meta.name)}</span>
+            </button>`).join('')}
+        </div>
+        <div class="modal-actions"><button class="btn ghost" type="button" data-close-contact>${t('common.cancel')}</button></div>`);
+      modal.querySelector('.platform-grid').addEventListener('click', (event) => {
+        const option = event.target.closest('[data-platform]');
+        if (option) openContactForm(option.dataset.platform, existing);
+      });
+      modal.querySelector('[data-close-contact]').onclick = closeModal;
+    }
+
+    function openContactForm(platform, existing) {
+      const meta = contactPlatform(platform);
+      const initialLabel = existing && existing.platform === platform ? existing.label : null;
+      const name = contactPlatformName({ platform, label: initialLabel });
+      const modal = openModal(`
+        <form id="contact-form">
+          <h2>${existing ? t('prof.contactEditTitle', { name }) : t('prof.contactAddTitle', { name })}</h2>
+          <p class="muted">${contactHint(platform)}</p>
+          ${platform === 'other' ? `<div class="field"><label class="field-label" for="contact-label">${t('prof.contactLabelLabel')}</label><input id="contact-label" name="label" maxlength="60" value="${escapeHtml(initialLabel || '')}" placeholder="${escapeHtml(t('prof.contactLabelPlaceholder'))}" required></div>` : ''}
+          <div class="field">
+            <label class="field-label" for="contact-value">${t('prof.contactValueLabel')}</label>
+            <input id="contact-value" name="value" autocomplete="off" maxlength="300" value="${escapeHtml((existing && existing.value) || '')}" placeholder="${escapeHtml(meta.placeholder)}" required>
+            <small class="muted">${t('prof.contactExample', { example: meta.example })}</small>
+          </div>
+          <p class="contact-preview" id="contact-preview" role="status" aria-live="polite"></p>
+          <div class="modal-actions">
+            <button class="btn ghost" type="button" data-back-contact>${t('prof.contactBack')}</button>
+            <button class="btn" type="submit">${t('prof.contactSave')}</button>
+          </div>
+        </form>`);
+      const form = modal.querySelector('#contact-form');
+      const valueInput = form.querySelector('[name=value]');
+      const preview = form.querySelector('#contact-preview');
+      const updatePreview = () => {
+        const url = contactUrl(platform, valueInput.value);
+        preview.textContent = url ? t('prof.contactPreview', { url }) : '';
+      };
+      valueInput.addEventListener('input', updatePreview);
+      updatePreview();
+      valueInput.focus();
+      form.querySelector('[data-back-contact]').onclick = () => openContactPicker(existing);
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const payload = { platform, value: valueInput.value.trim() };
+        if (platform === 'other') {
+          const labelInput = form.querySelector('[name=label]');
+          const label = labelInput.value.trim();
+          if (!label) { labelInput.focus(); return; }
+          payload.label = label;
+        }
+        if (!payload.value) { valueInput.focus(); return; }
+        const submit = form.querySelector('[type=submit]');
+        submit.disabled = true;
+        try {
+          if (existing) {
+            const updated = await api.put('/api/profile/contacts/' + existing.id, payload);
+            contacts = contacts.map((item) => (item.id === existing.id ? updated : item));
+            toast(t('prof.contactUpdated'), 'success');
+          } else {
+            const created = await api.post('/api/profile/contacts', payload);
+            contacts = [...contacts, created];
+            toast(t('prof.contactAdded'), 'success');
+          }
+          closeModal();
+          renderContacts();
+        } catch (error) {
+          toast(error.message, 'error');
+        } finally { submit.disabled = false; }
+      });
+    }
+
+    document.getElementById('add-contact').onclick = () => openContactPicker(null);
+    renderContacts();
 
     // Fetch private files with the bearer token; img/link requests cannot attach it.
     const avatar = document.getElementById('profile-avatar');
@@ -492,7 +682,7 @@
             btn.addEventListener('click', () => config.openForm(Number(btn.dataset.edit), load)));
           body.querySelectorAll('[data-del]').forEach((btn) =>
             btn.addEventListener('click', async () => {
-              if (!confirmAction(t('list.deleteConfirm'))) return;
+              if (!(await confirmAction(t('list.deleteConfirm')))) return;
               try { await api.del(`/api/${config.endpoint}/${btn.dataset.del}`); toast(t('list.deleted'), 'success'); load(); refreshNotifCount(); }
               catch (error) { toast(error.message, 'error'); }
             }));
@@ -570,7 +760,7 @@
     modal.querySelector('[data-cancel]').addEventListener('click', closeModal);
     bindAttachments(modal);
     modal.querySelectorAll('[data-del-doc]').forEach((btn) => btn.addEventListener('click', async () => {
-      if (!confirmAction(t('form.deleteDocConfirm'))) return;
+      if (!(await confirmAction(t('form.deleteDocConfirm')))) return;
       btn.disabled = true;
       try {
         await api.del(`/api/achievements/${item.id}/documents/${btn.dataset.delDoc}`);
@@ -792,7 +982,7 @@
       } finally { toggle.disabled = false; }
     });
     document.getElementById('settings-portfolio').addEventListener('click', () => {
-      if (profile.is_public) window.open(`${location.origin}${location.pathname.replace('mahasiswa.html', '')}portfolio.html?u=${encodeURIComponent(profile.slug)}`, '_blank');
+      if (profile.is_public) window.open(portfolioPreviewUrl(profile.slug), '_blank');
     });
   };
 
@@ -800,7 +990,7 @@
   routes.portofolio = async () => {
     const profile = await api.get('/api/profile');
     greeting.textContent = t('pf.subtitle');
-    const url = `${location.origin}${location.pathname.replace('mahasiswa.html', '')}portfolio.html?u=${encodeURIComponent(profile.slug)}`;
+    const url = portfolioPath(profile.slug);
     const qr = `${api.baseUrl}/api/portfolio/${profile.slug}/qr?base_url=${encodeURIComponent(location.origin + location.pathname.replace('mahasiswa.html', ''))}`;
 
     host.innerHTML = `
@@ -826,7 +1016,7 @@
         </section>
       </div>`;
 
-    document.getElementById('open-portfolio').addEventListener('click', () => window.open(url, '_blank'));
+    document.getElementById('open-portfolio').addEventListener('click', () => window.open(portfolioPreviewUrl(profile.slug), '_blank'));
     document.getElementById('copy-link').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(url); toast(t('pf.copied'), 'success'); }
       catch { toast(t('pf.copyFail'), 'error'); }
@@ -1047,7 +1237,13 @@
   i18n.onChange(syncLanguage);
   syncLanguage(false);
 
-  document.getElementById('logout-btn').addEventListener('click', () => {
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    if (!(await confirmAction(t('nav.logoutConfirm'), {
+      title: t('nav.logoutTitle'),
+      confirmText: t('nav.logout'),
+      cancelText: t('common.cancel'),
+      tone: 'primary',
+    }))) return;
     auth.clear();
     location.href = 'index.html';
   });

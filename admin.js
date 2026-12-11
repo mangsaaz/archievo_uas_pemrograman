@@ -248,7 +248,7 @@
           }));
         body.querySelectorAll('[data-remove]').forEach((btn) =>
           btn.addEventListener('click', async () => {
-            if (!confirmAction('Hapus data ini secara permanen?')) return;
+            if (!(await confirmAction('Hapus data ini secara permanen?'))) return;
             const [kind, id] = btn.dataset.remove.split(':');
             try { await api.del(`/api/admin/submissions/${kind}/${id}`); toast('Data dihapus.', 'success'); load(); refreshPending(); }
             catch (error) { toast(error.message, 'error'); }
@@ -588,7 +588,7 @@
           }));
         body.querySelectorAll('[data-del]').forEach((btn) =>
           btn.addEventListener('click', async () => {
-            if (!confirmAction('Hapus prestasi ini secara permanen?')) return;
+            if (!(await confirmAction('Hapus prestasi ini secara permanen?'))) return;
             try {
               await api.del(`/api/admin/reports/achievements/${btn.dataset.del}`);
               toast('Prestasi dihapus.', 'success');
@@ -802,7 +802,14 @@
   }));
   desktopQuery.addEventListener('change', () => { applySidebarState(readSidebarPref()); trackNavIndicator(); });
 
-  document.getElementById('logout-btn').addEventListener('click', () => {
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    const keluar = await confirmAction('Apakah Anda yakin ingin logout?', {
+      title: 'Keluar dari akun?',
+      confirmText: 'Logout',
+      cancelText: 'Batal',
+      tone: 'primary',
+    });
+    if (!keluar) return;
     auth.clear();
     location.href = 'index.html';
   });

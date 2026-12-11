@@ -757,6 +757,126 @@ svg.ico {
 .profile-editor input:read-only { background: var(--surface-sunken); color: #5a6a7d; }
 .profile-layout [hidden] { display: none !important; }
 
+/* ---------- Kontak pribadi di profil ---------- */
+.contact-block { min-width: 0; }
+.contact-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.contact-block-head:has([hidden]) { margin-bottom: 0; }
+.contact-block-head .btn { flex: none; }
+.contact-list { display: grid; gap: 10px; }
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.contact-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--mark-color, #334155);
+  color: #fff;
+  font: 800 11px 'DM Sans', sans-serif;
+  letter-spacing: .02em;
+}
+.contact-body { display: grid; gap: 2px; min-width: 0; }
+.contact-platform {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #6b7b8b;
+}
+.contact-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  text-decoration: none;
+}
+a.contact-value:hover { text-decoration: underline; }
+.contact-actions { margin-left: auto; display: flex; gap: 2px; flex: none; }
+.profile-editor:not(.is-editing) .contact-actions { display: none; }
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color .18s, border-color .18s, color .18s;
+}
+.icon-btn:hover { background: var(--surface-sunken); border-color: var(--line); color: var(--navy); }
+.icon-btn.is-danger:hover { background: var(--bad-bg); border-color: #f3c9c9; color: var(--bad); }
+.icon-btn .ico { width: 16px; height: 16px; }
+.contact-empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed #cfdae3;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  color: #7b8a99;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* pemilih platform + form kontak (di dalam modal) */
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.platform-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: 600 13px 'DM Sans', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s, background-color .18s, transform .18s;
+}
+.platform-option:hover { border-color: var(--emerald); transform: translateY(-1px); }
+.platform-option.is-active { border-color: var(--emerald); background: #effcf6; }
+.platform-option .contact-mark { width: 28px; height: 28px; border-radius: 8px; font-size: 10px; }
+#contact-form .field small { display: block; margin-top: 6px; }
+.contact-preview {
+  min-height: 18px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--emerald-ink);
+  word-break: break-all;
+}
+
+@media (max-width: 640px) {
+  .contact-block-head { flex-direction: column; }
+  .contact-block-head .btn { width: 100%; }
+  .platform-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* petunjuk file di kolom media — jangan menumpuk jadi paragraf panjang */
 .hint {
   margin-top: 10px !important;
@@ -1124,6 +1244,51 @@ label.field-label {
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
 }
+
+/* dialog konfirmasi (logout, hapus data) — selalu di tengah layar */
+.modal-backdrop-confirm { z-index: 60; }
+.modal-confirm {
+  width: min(400px, 100%);
+  max-height: none;
+  overflow: visible;
+  padding: 26px 26px 22px;
+  text-align: center;
+  border-radius: 16px;
+  box-shadow: 0 30px 80px rgba(4, 21, 33, .35), 0 0 0 1px rgba(16, 38, 56, .04);
+  transform: translateY(8px) scale(.97);
+  opacity: 0;
+  transition: transform .22s var(--ease-out), opacity .18s ease;
+}
+.modal-backdrop.open .modal-confirm { transform: translateY(0) scale(1); opacity: 1; }
+.confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+}
+.confirm-icon .ico { width: 22px; height: 22px; }
+.confirm-icon-danger { background: var(--bad-bg); color: var(--bad); }
+.confirm-icon-primary { background: #e8eef5; color: var(--navy); }
+.modal.modal-confirm h2 { font-size: 17px; letter-spacing: -.2px; margin-bottom: 6px; }
+.confirm-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.modal-confirm .modal-actions {
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+.modal-confirm .modal-actions .btn { min-width: 108px; }
+.btn.confirm-danger { background: var(--bad); box-shadow: 0 10px 20px -14px rgba(185, 28, 28, .9); }
+.btn.confirm-danger:hover { background: #991b1b; }
+.btn.confirm-primary { background: var(--navy); }
+.btn.confirm-primary:hover { background: var(--navy-hover); }
 
 .toast-host {
   position: fixed;
