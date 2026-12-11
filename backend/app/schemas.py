@@ -85,6 +85,20 @@ class AchievementIn(BaseModel):
         return self
 
 
+class AdminAchievementIn(AchievementIn):
+    """Payload admin untuk CRUD laporan prestasi (mewarisi validasi AchievementIn)."""
+
+    user_id: int | None = None
+    verification_status: str | None = None
+
+    @field_validator("verification_status")
+    @classmethod
+    def check_status(cls, value: str | None) -> str | None:
+        if value is not None and value not in {"pending", "verified", "rejected"}:
+            raise ValueError("Status verifikasi tidak valid.")
+        return value
+
+
 class OrganizationIn(BaseModel):
     organization_name: str = Field(min_length=2, max_length=200)
     position: str | None = Field(default=None, max_length=120)

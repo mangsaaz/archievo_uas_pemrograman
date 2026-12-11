@@ -12,9 +12,9 @@
     portofolio: 'Portofolio Saya', notifikasi: 'Notifikasi',
   };
 
-  const CATEGORIES = ['Akademik', 'Nonakademik', 'Penelitian', 'Kompetisi', 'Organisasi', 'Pelatihan', 'Pengabdian Masyarakat', 'Seminar', 'Lainnya'];
+  const CATEGORIES = ['Akademik', 'Nonakademik', 'Penelitian', 'Kompetisi', 'Organisasi', 'Pelatihan', 'Pengabdian Masyarakat', 'Lainnya'];
   const LEVELS = ['Internasional', 'Nasional', 'Regional', 'Provinsi', 'Kabupaten/Kota', 'Universitas', 'Fakultas', 'Program Studi'];
-  const TRAINING_TYPES = ['Pelatihan', 'Workshop', 'Seminar', 'Webinar', 'Kursus', 'Sertifikasi'];
+  const TRAINING_TYPES = ['Pelatihan', 'Seminar'];
 
   const host = document.getElementById('view-host');
   const pageTitle = document.getElementById('page-title');
@@ -75,6 +75,7 @@
     greeting.classList.remove('greeting-identity');
     quickActions.innerHTML = '';
     document.querySelectorAll('#side-nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
+    positionNavIndicator(true);
     host.innerHTML = '<div class="panel empty">Memuat...</div>';
     routes[view]().catch((error) => {
       host.innerHTML = `<div class="panel empty">${escapeHtml(error.message)}</div>`;
@@ -174,17 +175,25 @@
     host.innerHTML = `
       <div class="profile-layout panel">
       <aside class="profile-media">
-        <div class="profile-avatar" id="profile-avatar">${escapeHtml((p.full_name || "M").slice(0, 1).toUpperCase())}</div>
-        <h2 id="profile-display-name">${escapeHtml(p.full_name)}</h2>
-        <p class="muted">${escapeHtml(p.study_program || "Program studi belum diisi")}</p>
-        <button class="btn ghost" type="button" id="change-photo">${p.photo ? "Ganti foto" : "Unggah foto"}</button>
-        <p class="muted hint">JPG atau PNG · maksimal 5 MB</p>
-        <hr>
-        <h3>Curriculum vitae</h3>
-        <p class="muted" id="cv-status">${p.cv_file ? "CV PDF sudah diunggah. Hanya Anda dan admin yang dapat mengaksesnya." : "Belum ada CV. Unggah dokumen PDF untuk melengkapi profil Anda."}</p>
-        <div class="actions"><button class="btn ghost small" type="button" id="open-cv" ${p.cv_file ? "" : "hidden"}>Unduh CV</button><button class="btn ghost small" type="button" id="change-cv">${p.cv_file ? "Ganti CV" : "Unggah CV"}</button></div>
-        <p class="muted hint">PDF · maksimal 5 MB. Tidak dipublikasikan di portofolio.</p>
-        <p id="profile-upload-status" class="muted" role="status" aria-live="polite"></p>
+        <div class="profile-media-photo">
+          <div class="profile-avatar" id="profile-avatar">${escapeHtml((p.full_name || "M").slice(0, 1).toUpperCase())}</div>
+          <button class="btn ghost" type="button" id="change-photo">${p.photo ? "Ganti foto" : "Unggah foto"}</button>
+          <p class="muted hint">JPG atau PNG · maksimal 5 MB</p>
+        </div>
+        <div class="profile-media-info">
+          <div class="profile-media-identity">
+            <h2 id="profile-display-name">${escapeHtml(p.full_name)}</h2>
+            <p class="muted profile-nim" id="profile-nim-display">NIM: ${escapeHtml(p.nim || "-")}</p>
+            <p class="muted" id="profile-study-program">${escapeHtml(p.study_program || "Program studi belum diisi")}</p>
+          </div>
+          <div class="profile-media-cv">
+            <h3>Curriculum vitae</h3>
+            <p class="muted" id="cv-status">${p.cv_file ? "CV PDF sudah diunggah." : "Belum ada CV. Unggah dokumen PDF untuk melengkapi profil Anda."}</p>
+            <div class="actions"><button class="btn ghost small" type="button" id="preview-cv" ${p.cv_file ? "" : "hidden"}>Tinjau CV</button><button class="btn ghost small" type="button" id="open-cv" ${p.cv_file ? "" : "hidden"}>Unduh CV</button><button class="btn ghost small" type="button" id="change-cv">${p.cv_file ? "Ganti CV" : "Unggah CV"}</button></div>
+            <p class="muted hint">PDF · maksimal 5 MB. Tidak dipublikasikan di portofolio.</p>
+          </div>
+          <p id="profile-upload-status" class="muted" role="status" aria-live="polite"></p>
+        </div>
       </aside>
       <div class="profile-editor">
         <div class="profile-heading"><div><h2>Data profil</h2><p class="muted" id="profile-mode-status" role="status">Informasi pribadi dan identitas akademik Anda.</p></div><span class="badge badge-verified">${p.completeness}% lengkap</span></div>
@@ -233,9 +242,10 @@
     function setEditMode(enabled) {
       editing = enabled;
       host.querySelector('.profile-editor').classList.toggle('is-editing', enabled);
+      host.querySelector('.profile-layout').classList.toggle('is-editing', enabled);
       editableFields.forEach((field) => { field.disabled = !enabled; });
       for (const id of ['change-photo', 'change-cv']) document.getElementById(id).hidden = !enabled;
-      editButton.disabled = enabled;
+      editButton.hidden = enabled;
       submitButton.hidden = !enabled;
       cancelButton.hidden = !enabled;
       document.getElementById('profile-mode-status').textContent = enabled
@@ -277,7 +287,7 @@
         host.querySelector('.badge').textContent = saved.completeness + '% lengkap';
         toast('Profil tersimpan.', 'success');
         document.getElementById('profile-display-name').textContent = payload.full_name;
-        host.querySelector('.profile-media > .muted').textContent = payload.study_program || 'Program studi belum diisi';
+        document.getElementById('profile-study-program').textContent = payload.study_program || 'Program studi belum diisi';
         Object.assign(p, saved);
         setEditMode(false);
       } catch (error) { toast(error.message, 'error'); }
@@ -326,6 +336,22 @@
       } catch { toast('CV tidak dapat dibuka. Coba lagi atau unggah ulang.', 'error'); }
       finally { button.disabled = false; }
     };
+    document.getElementById('preview-cv').onclick = async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const url = URL.createObjectURL(await readFile(p.cv_file));
+        const modal = openModal(`
+          <h2>Tinjau CV</h2>
+          <p class="muted">Pratinjau dokumen CV yang Anda unggah.</p>
+          <iframe class="cv-preview" src="${url}" title="Pratinjau CV"></iframe>
+          <div class="modal-actions"><button class="btn btn-cv-close" type="button" data-close-cv><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg> Tutup</button></div>`);
+        modal.querySelector('.modal').classList.add('modal-cv');
+        modal.querySelector('[data-close-cv]').addEventListener('click', () => { URL.revokeObjectURL(url); closeModal(); });
+        modal.addEventListener('click', (event) => { if (event.target === modal) URL.revokeObjectURL(url); });
+      } catch { toast('CV tidak dapat dibuka. Coba lagi atau unggah ulang.', 'error'); }
+      finally { button.disabled = false; }
+    };
     for (const kind of ['photo', 'cv']) {
       document.getElementById(kind + '-input').addEventListener('change', async (event) => {
         const file = event.target.files[0];
@@ -346,7 +372,8 @@
           else {
             p.cv_file = result.cv_file;
             document.getElementById('open-cv').hidden = false;
-            document.getElementById('cv-status').textContent = 'CV PDF sudah diunggah. Hanya Anda dan admin yang dapat mengaksesnya.';
+            document.getElementById('preview-cv').hidden = false;
+            document.getElementById('cv-status').textContent = 'CV PDF sudah diunggah.';
             button.textContent = 'Ganti CV';
           }
           uploadStatus.textContent = 'Berhasil diunggah. Perubahan form Anda tetap tersimpan di halaman ini.';
@@ -619,7 +646,7 @@
 
   routes.pelatihan = listView({
     endpoint: 'trainings', noun: 'Pelatihan', titleHeader: 'Kegiatan',
-    searchLabel: 'nama kegiatan', subtitle: 'Pelatihan, workshop, seminar, dan sertifikasi.',
+    searchLabel: 'nama kegiatan', subtitle: 'Pelatihan dan seminar.',
     row: trainingRow,
     extraFilter: `<select id="f-extra" style="max-width:170px"><option value="">Semua jenis</option>${options(TRAINING_TYPES)}</select>`,
     extraParam: 'kind',
@@ -709,6 +736,47 @@
 
   const navLinks = [...document.querySelectorAll('#side-nav a')];
 
+  /* ---------- Indikator highlight geser di sidebar ---------- */
+  const sideNav = document.getElementById('side-nav');
+  let navIndicator = null;
+  let navIndicatorInit = false;
+
+  function ensureNavIndicator() {
+    if (navIndicator || !sideNav) return navIndicator;
+    navIndicator = document.createElement('span');
+    navIndicator.className = 'nav-indicator';
+    navIndicator.setAttribute('aria-hidden', 'true');
+    sideNav.prepend(navIndicator);
+    return navIndicator;
+  }
+
+  // animate=true -> geser mulus (pindah halaman); false -> ikuti layout langsung (resize/rail)
+  function positionNavIndicator(animate) {
+    if (!sideNav) return;
+    const indicator = ensureNavIndicator();
+    if (!indicator) return;
+    const active = sideNav.querySelector('a.active');
+    if (!active) { indicator.classList.remove('is-ready'); return; }
+    const useAnim = animate && navIndicatorInit;
+    if (!useAnim) indicator.style.transition = 'none';
+    indicator.style.left = `${active.offsetLeft}px`;
+    indicator.style.top = `${active.offsetTop}px`;
+    indicator.style.width = `${active.offsetWidth}px`;
+    indicator.style.height = `${active.offsetHeight}px`;
+    indicator.classList.add('is-ready');
+    navIndicatorInit = true;
+    if (!useAnim) {
+      void indicator.offsetWidth; // paksa reflow dengan transisi mati
+      indicator.style.transition = '';
+    }
+  }
+
+  if (sideNav && 'ResizeObserver' in window) {
+    // Ikuti perubahan ukuran nav (mis. saat sidebar dianimasikan buka/tutup).
+    new ResizeObserver(() => positionNavIndicator(false)).observe(sideNav);
+  }
+  positionNavIndicator(false);
+
   /** Tooltip rail: elemen tunggal di <body>, diposisikan dari rect link. */
   let navTip = null;
 
@@ -742,6 +810,17 @@
 
   function hideNavTip() {
     if (navTip) navTip.classList.remove('show');
+  }
+
+  // Selama transisi collapse, posisi highlight harus ikut tiap frame.
+  // rAF tracker ini menjamin kehalusan meski ResizeObserver telat menyala.
+  function trackNavIndicator() {
+    const start = performance.now();
+    const step = () => {
+      positionNavIndicator(false);
+      if (performance.now() - start < 380) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   function applySidebarState(collapsed) {
@@ -784,6 +863,7 @@
   document.getElementById('sidebar-toggle').addEventListener('click', () => {
     const next = !document.getElementById('shell').classList.contains('sidebar-collapsed');
     applySidebarState(next);
+    trackNavIndicator();
     hideNavTip();
     try { localStorage.setItem(SIDEBAR_KEY, next ? '1' : '0'); } catch { /* diamkan */ }
   });
@@ -791,8 +871,14 @@
   // Tooltip berposisi fixed: sembunyikan saat halaman digulir agar tidak tertinggal.
   window.addEventListener('scroll', hideNavTip, { passive: true });
 
+  // Cegah animasi collapse berjalan saat halaman pertama dimuat.
+  const shellEl = document.getElementById('shell');
+  if (shellEl) shellEl.classList.add('no-anim');
   applySidebarState(readSidebarPref());
-  desktopQuery.addEventListener('change', () => applySidebarState(readSidebarPref()));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (shellEl) shellEl.classList.remove('no-anim');
+  }));
+  desktopQuery.addEventListener('change', () => { applySidebarState(readSidebarPref()); trackNavIndicator(); });
 
   document.getElementById('logout-btn').addEventListener('click', () => {
     auth.clear();
