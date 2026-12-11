@@ -84,6 +84,17 @@ def detail_submission(kind: str, record_id: int, admin=Depends(require_admin)):
             "select id,file_name,file_type,file_size,document_type from achievement_documents"
             " where achievement_id=?", (record_id,)
         )
+    else:
+        # Organisasi & pelatihan menyimpan satu berkas; samakan bentuknya dengan
+        # daftar dokumen prestasi agar modal verifikasi bisa menampilkannya.
+        field = "document_file" if table == "organizations" else "certificate_file"
+        path = row.get(field)
+        row["documents"] = [] if not path else [{
+            "id": record_id,
+            "file_name": path.split("/")[-1],
+            "document_type": "certificate" if table == "trainings" else "other",
+            "file_size": None,
+        }]
     return row
 
 

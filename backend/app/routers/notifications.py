@@ -42,3 +42,9 @@ def mark_read(notification_id: int, user=Depends(current_user)):
 def mark_all_read(user=Depends(current_user)):
     execute("update notifications set is_read = 1 where user_id = ? and is_read = 0", (user["id"],))
     return {"unread": 0}
+
+
+@router.delete("/read")
+def delete_read_notifications(user=Depends(current_user)):
+    execute("delete from notifications where user_id = ? and is_read = 1", (user["id"],))
+    return {"deleted": True}

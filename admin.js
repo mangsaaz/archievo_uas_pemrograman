@@ -291,7 +291,7 @@
 
     const docs = (item.documents || []).map((doc) => `
         <div class="list-item">
-          <span>${escapeHtml(doc.file_name)} <span class="muted">(${escapeHtml(doc.document_type)} · ${escapeHtml(doc.file_type || '')} · ${Math.round((doc.file_size || 0) / 1024)} KB)</span></span>
+          <span>${escapeHtml(doc.file_name)} <span class="muted">(${escapeHtml(doc.document_type)}${doc.file_type ? ` · ${escapeHtml(doc.file_type)}` : ''}${doc.file_size ? ` · ${Math.round(doc.file_size / 1024)} KB` : ''})</span></span>
           <button type="button" class="btn ghost small" data-open-doc="${doc.id}" data-kind="${kind}">Buka</button>
         </div>`).join('') || '<div class="muted">Tidak ada dokumen.</div>';
 

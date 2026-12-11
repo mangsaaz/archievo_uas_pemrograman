@@ -57,7 +57,6 @@ class ProfileUpdate(BaseModel):
     skills: list[str] | None = None
     languages: list[str] | None = None
     is_public: bool | None = None
-    show_contact: bool | None = None
 
     @field_validator("linkedin_url", "github_url", "website_url", "instagram_url")
     @classmethod

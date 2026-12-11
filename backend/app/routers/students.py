@@ -27,7 +27,7 @@ def _serialize(row: dict) -> dict:
         except (TypeError, json.JSONDecodeError):
             row[field] = []
     row["is_public"] = bool(row.get("is_public"))
-    row["show_contact"] = bool(row.get("show_contact"))
+    row.pop("show_contact", None)
     row["completeness"] = round(
         sum(1 for field in COMPLETENESS_FIELDS if row.get(field)) / len(COMPLETENESS_FIELDS) * 100
     )
@@ -59,7 +59,7 @@ def update_profile(data: ProfileUpdate, user=Depends(require_student)):
     for key, value in payload.items():
         if key in ("skills", "languages"):
             value = json.dumps(value or [])
-        elif key in ("is_public", "show_contact"):
+        elif key == "is_public":
             value = 1 if value else 0
         columns.append(f"{key} = ?")
         values.append(value)

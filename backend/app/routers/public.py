@@ -73,11 +73,7 @@ def public_portfolio(identifier: str):
             "website": profile["website_url"],
             "instagram": profile["instagram_url"],
         },
-        "contact": {
-            "email": profile["email"],
-            "phone": profile["phone"] if profile["show_contact"] else None,
-            "address": profile["address"] if profile["show_contact"] else None,
-        },
+        "contact": None,
         "stats": {
             "achievements": len(achievements),
             "organizations": len(organizations),
