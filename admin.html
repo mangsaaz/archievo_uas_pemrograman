@@ -8,6 +8,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="dashboard.css?v=admin-ui-confirm1" />
+  <style>
+    .settings-stack{display:grid;gap:20px}.settings-panel{padding:clamp(20px,3vw,30px)}
+    .settings-heading{display:flex;align-items:center;gap:14px;margin-bottom:22px}.settings-heading h2{margin:0 0 5px}.settings-heading p{margin:0}
+    .settings-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:var(--emerald-soft);color:var(--navy)}.settings-icon .ico{width:22px;height:22px}
+    .language-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.language-option{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}.language-option:hover{transform:translateY(-1px);border-color:var(--emerald)}.language-option.active{border-color:var(--emerald);background:#effcf6;box-shadow:0 0 0 2px #10b98120}.language-code{width:38px;height:32px;display:grid;place-items:center;border-radius:9px;background:#edf2f7;font-weight:800;color:var(--navy)}.language-option.active .language-code{background:var(--emerald);color:#fff}.language-check{margin-left:auto;color:var(--emerald-ink);font-weight:800;opacity:0}.language-option.active .language-check{opacity:1}@media(max-width:640px){.language-choice{grid-template-columns:1fr}}
+  </style>
 </head>
 <body>
 <svg class="icon-sprite" aria-hidden="true">
@@ -18,6 +24,8 @@
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8 15.8 6.3M8.2 13.2l7.6 4.5"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a1.8 1.8 0 0 0 3 0"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.1 14.6a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8 6 12l4 4M6 12h9"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
@@ -52,8 +60,9 @@
       <a href="#mahasiswa" data-view="mahasiswa"><svg class="ico" aria-hidden="true"><use href="#i-team"/></svg> <span class="label">Data Mahasiswa</span></a>
       <a href="#laporan" data-view="laporan"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg> <span class="label">Laporan</span></a>
       <a href="#aktivitas" data-view="aktivitas"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg> <span class="label">Aktivitas Sistem</span></a>
+      <a href="#pengaturan" data-view="pengaturan"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="label">Pengaturan</span></a>
     </nav>
-    <button class="btn ghost logout" id="logout-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> <span class="label">Logout</span></button>
+    <button class="btn ghost logout" id="logout-btn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg> <span class="label">Keluar</span></button>
   </aside>
 
   <main class="main">
@@ -69,6 +78,7 @@
 </div>
 
 <script src="api-client.js?v=confirm1"></script>
-<script src="admin.js?v=admin-ui-confirm1"></script>
+<script src="i18n.js"></script>
+<script src="admin.js?v=admin-language-fix3"></script>
 </body>
 </html>

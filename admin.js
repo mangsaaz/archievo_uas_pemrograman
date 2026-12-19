@@ -2,13 +2,15 @@
 (function () {
   'use strict';
   const { api, auth, guard, statusBadge, statusLabel, formatDate, escapeHtml, toast, confirmAction } = window.Archievo;
+  const i18n = window.ArchievoI18n;
+  const t = i18n.t;
 
   const user = guard('admin');
   if (!user) return;
 
   const titles = {
     dashboard: 'Dashboard', verifikasi: 'Verifikasi Dokumen', mahasiswa: 'Data Mahasiswa',
-    laporan: 'Laporan Pengajuan', aktivitas: 'Aktivitas Sistem',
+    laporan: 'Laporan Pengajuan', aktivitas: 'Aktivitas Sistem', pengaturan: 'Pengaturan',
   };
   const KIND_LABEL = { achievement: 'Prestasi', organization: 'Organisasi', training: 'Pelatihan' };
   const CATEGORIES = ['Akademik', 'Nonakademik', 'Penelitian', 'Kompetisi', 'Organisasi', 'Pelatihan', 'Pengabdian Masyarakat', 'Lainnya'];
@@ -19,6 +21,75 @@
 
   const host = document.getElementById('view-host');
   const pageTitle = document.getElementById('page-title');
+
+  const ADMIN_EN = {
+    'Dashboard':'Dashboard', 'Verifikasi Dokumen':'Document Verification', 'Data Mahasiswa':'Student Data', 'Laporan Pengajuan':'Submission Reports', 'Aktivitas Sistem':'System Activity', 'Pengaturan':'Settings',
+    'Menu admin':'Admin menu', 'Verifikasi':'Verification', 'Laporan':'Reports', 'Aktivitas Sistem':'System Activity', 'Keluar':'Logout',
+    'Memuat...':'Loading...', 'Memuat…':'Loading…', 'Mahasiswa':'Students', 'Prestasi':'Achievements', 'Menunggu':'Pending', 'Terverifikasi':'Verified', 'Ditolak':'Rejected',
+    'Prestasi per kategori':'Achievements by category', 'Sebaran pengajuan berdasarkan kategori.':'Submission distribution by category.', 'Prestasi per tahun':'Achievements by year', 'Tren pencapaian dari tahun ke tahun.':'Achievement trend over the years.', 'Mahasiswa per program studi':'Students by study program', 'Distribusi mahasiswa terdaftar.':'Distribution of registered students.',
+    'Ranking mahasiswa':'Student ranking', 'Berdasarkan jumlah prestasi yang telah terverifikasi.':'Based on the number of verified achievements.', 'Pengajuan terbaru':'Latest submissions', 'Lima pengajuan terakhir yang masuk.':'The five latest submissions.', 'Aktivitas terbaru':'Latest activity', 'Lima aksi terakhir di sistem.':'The five latest actions in the system.', 'Lihat semua':'View all', 'Tinjau pengajuan':'Review submissions', 'Lihat laporan':'View reports',
+    'Antrean verifikasi':'Verification queue', 'Tentukan jenis pengajuan terlebih dahulu. Kategori hanya berlaku untuk Prestasi.':'Choose a submission type first. Categories only apply to Achievements.', 'Jenis pengajuan':'Submission type', 'Semua':'All', 'Organisasi':'Organizations', 'Pelatihan & Seminar':'Training & Seminars', 'Cari mahasiswa, NIM, atau judul pengajuan...':'Search student, ID, or submission title...', 'Semua kategori':'All categories', 'Semua tahun':'All years', 'Semua status':'All statuses', 'Tinjau':'Review', 'Hapus':'Delete', 'Batal':'Cancel', 'Simpan':'Save',
+    'Data mahasiswa':'Student data', 'Laporan pengajuan':'Submission reports', 'Activity log':'Activity log', 'Reset filter':'Reset filters', 'Detail':'Details', 'Waktu':'Time', 'Pengguna':'User', 'Aksi':'Action', 'Fitur':'Feature', 'Keterangan':'Description', 'Role':'Role', 'Dari':'From', 'Sampai':'To',
+    'Keluar':'Logout', 'Selamat datang kembali,':'Welcome back', 'Panel verifikasi archievo':'Archievo verification panel', 'Akun admin':'Admin account', 'Lihat antrean':'View queue', 'Belum diisi':'Not provided', 'Belum ada prestasi terverifikasi.':'No verified achievements yet.',
+    'Pilih jenis pengajuan, tinjau bukti, lalu verifikasi atau tolak dengan alasan.':'Choose a submission type, review the evidence, then verify or reject it with a reason.', 'Prestasi: pencapaian mahasiswa yang menghasilkan penghargaan.':'Achievements: student accomplishments that earn awards.', 'Organisasi: keikutsertaan atau peran dalam organisasi/kepanitiaan.':'Organizations: participation or roles in organizations or committees.', 'Pelatihan & Seminar: keikutsertaan dalam pelatihan, seminar, workshop, atau webinar.':'Training & Seminars: participation in training, seminars, workshops, or webinars.',
+    'Cari nama mahasiswa, NIM, atau judul pengajuan...':'Search student name, ID, or submission title...', 'Cari mahasiswa, NIM, judul, penyelenggara, atau deskripsi...':'Search student, ID, title, organizer, or description...', 'Cari mahasiswa, NIM, organisasi, jabatan, atau deskripsi...':'Search student, ID, organization, position, or description...', 'Cari mahasiswa, NIM, kegiatan, penyelenggara, atau deskripsi...':'Search student, ID, event, organizer, or description...',
+    'Cari mahasiswa dan prestasi dengan satu pencarian global.':'Search students and achievements in one place.', 'Cari nama, email, NIM, program studi, atau informasi prestasi. Gunakan kategori dan tahun untuk mempersempit hasil.':'Search by name, email, student ID, study program, or achievement information. Use category and year to narrow results.', 'Cari nama, email, atau NIM...':'Search name, email, or student ID...', 'Kelola dan rekap seluruh pengajuan mahasiswa.':'Manage and summarize all student submissions.', 'Rekap prestasi, organisasi, pelatihan, dan seminar mahasiswa.':'Summary of student achievements, organizations, training, and seminars.', 'Jejak aksi penting di dalam sistem.':'A record of important system actions.', 'Cari pengguna, NIM, atau email...':'Search user, student ID, or email...', 'Cari pengajuan…':'Search submissions…',
+    'Jenis':'Type', 'Judul':'Title', 'Kategori':'Category', 'Tahun':'Year', 'Peran':'Role', 'Kegiatan':'Event', 'Penyelenggara':'Organizer', 'Nama':'Name', 'Program Studi':'Study Program', 'Angkatan':'Intake', 'Semua angkatan':'All intakes', 'Semua data':'All data', 'Semua program studi':'All study programs', 'Semua jenis kegiatan':'All event types', 'Semua role':'All roles', 'Semua aksi':'All actions', 'Semua fitur':'All features', 'Menunggu Verifikasi':'Pending Verification', 'Pelatihan':'Training', 'Pengajuan':'Submission', 'Berkas':'Files', 'Diverifikasi':'Verified on', 'Favorit':'Favorites', 'Ekspor':'Export', 'Cetak':'Print', 'Data tabel':'Table data', 'Format spreadsheet':'Spreadsheet format', 'Siap dicetak':'Ready to print',
+    'Periode organisasi':'Organization period', 'Periode mulai':'Start date', 'Periode selesai':'End date', 'Mulai':'Start', 'Selesai':'End', 'Tanggal':'Date', 'Tingkat':'Level', 'Jabatan':'Position', 'Peringkat':'Rank', 'Lokasi':'Location', 'Durasi':'Duration', 'Deskripsi':'Description', 'Dokumen bukti':'Evidence documents', 'Alasan penolakan (wajib bila menolak)':'Rejection reason (required to reject)', 'Buka':'Open', 'Tolak':'Reject', 'Tutup':'Close', 'Tidak ada dokumen.':'No documents available.', 'Tidak ada pengajuan pada filter ini.':'No submissions match these filters.', 'Tidak ada aktivitas pada filter ini.':'No activity matches these filters.',
+    'PROFIL MAHASISWA':'STUDENT PROFILE', 'Detail mahasiswa':'Student details', 'Profil dan seluruh data pengajuan mahasiswa.':'Student profile and all submissions.', 'Periode':'Period', 'Penyelenggara / Tanggal':'Organizer / Date', 'Belum ada data prestasi.':'No achievement data yet.', 'Belum ada data organisasi.':'No organization data yet.', 'Belum ada data pelatihan & seminar.':'No training or seminar data yet.', 'Status verifikasi':'Verification status', 'Nama prestasi':'Achievement name', 'Gagal memuat mahasiswa':'Failed to load students', 'Pilih mahasiswa terlebih dahulu.':'Choose a student first.',
+    'Tambah':'Add', 'Tambah Favorit':'Add Favorite', 'Hapus Favorit':'Remove Favorite', 'Akun':'Account', 'Profil':'Profile', 'Kontak Profil':'Profile Contacts', 'Favorit Mahasiswa':'Favorite Students', 'Sebelum':'Before', 'Sesudah':'After', 'Detail aktivitas':'Activity details', 'Detail perubahan tidak tersedia untuk aktivitas lama.':'Change details are unavailable for older activity.', 'Sistem':'System', 'Data dihapus.':'Data deleted.', 'Hapus data ini secara permanen?':'Permanently delete this data?', 'Hapus pengajuan ini secara permanen?':'Permanently delete this submission?', 'Pengajuan dihapus.':'Submission deleted.', 'Pengajuan diverifikasi.':'Submission verified.', 'Pengajuan ditolak.':'Submission rejected.', 'Alasan penolakan wajib diisi.':'A rejection reason is required.', 'Prestasi diperbarui.':'Achievement updated.', 'Prestasi ditambahkan.':'Achievement added.', 'Mahasiswa sudah ada di favorit.':'This student is already in favorites.', 'Apakah Anda yakin ingin logout?':'Are you sure you want to log out?', 'Keluar dari akun?':'Log out of your account?',
+    'Halaman sebelumnya':'Previous page', 'Halaman berikutnya':'Next page', 'Pilih tahun prestasi':'Choose achievement year', 'Pilih tahun kegiatan':'Choose event year', 'Lima tahun sebelumnya':'Previous five years', 'Lima tahun berikutnya':'Next five years', 'Tahun sebelumnya':'Previous year', 'Tahun berikutnya':'Next year', 'Arahkan ke bagian chart':'Hover over a chart segment', 'Arahkan ke titik chart':'Hover over a chart point', 'Diagram prestasi berdasarkan kategori':'Achievements by category chart', 'Grafik pencapaian prestasi berdasarkan tahun':'Achievements by year chart',
+    'Akademik':'Academic', 'Nonakademik':'Non-academic', 'Penelitian':'Research', 'Kompetisi':'Competition', 'Pengabdian Masyarakat':'Community Service', 'Lainnya':'Other', 'Internasional':'International', 'Nasional':'National', 'Provinsi':'Provincial', 'Kabupaten/Kota':'Regency/City', 'Universitas':'University', 'Fakultas':'Faculty',
+    'Tidak ada data.':'No data available.', 'Belum ada data.':'No data available.', 'Belum ada pengajuan.':'No submissions yet.', 'Belum ada aktivitas tercatat.':'No activity recorded yet.', 'Preferensi tampilan panel admin.':'Admin panel display preferences.', 'Pilih bahasa antarmuka panel admin.':'Choose the admin panel interface language.', 'Bahasa / Language':'Language', 'Bahasa diubah.':'Language changed.'
+  };
+
+  const languageText = new WeakMap();
+  const languageAttributes = new WeakMap();
+  const languageObserver = new MutationObserver(() => translateAdminDOM());
+  const languageObserverOptions = {
+    subtree: true, childList: true, characterData: true, attributes: true,
+    attributeFilter: ['placeholder', 'aria-label', 'title'],
+  };
+
+  function translateAdminDOM() {
+    // Putuskan observer saat menerjemahkan agar mutasi sendiri tidak membuat loop.
+    languageObserver.disconnect();
+    // Simpan teks sumber per node supaya perpindahan EN → ID juga langsung
+    // mengembalikan teks tanpa reload atau membangun ulang seluruh halaman.
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      if (node.parentElement?.closest('script, style, textarea, [contenteditable]')) return;
+      const previous = languageText.get(node);
+      const source = previous && node.nodeValue === previous.rendered ? previous.source : node.nodeValue;
+      const value = source.trim();
+      if (!value) return;
+      const translated = i18n.lang === 'en' ? (ADMIN_EN[value] || value) : value;
+      const rendered = source.replace(value, translated);
+      languageText.set(node, { source, rendered });
+      if (node.nodeValue !== rendered) node.nodeValue = rendered;
+    });
+    document.querySelectorAll('[placeholder], [aria-label], [title]').forEach((el) => {
+      const attributes = languageAttributes.get(el) || {};
+      ['placeholder', 'aria-label', 'title'].forEach((attr) => {
+        const current = el.getAttribute(attr);
+        if (current === null) { delete attributes[attr]; return; }
+        const previous = attributes[attr];
+        const source = previous && current === previous.rendered ? previous.source : current;
+        const rendered = i18n.lang === 'en' ? (ADMIN_EN[source] || source) : source;
+        attributes[attr] = { source, rendered };
+        if (current !== rendered) el.setAttribute(attr, rendered);
+      });
+      languageAttributes.set(el, attributes);
+    });
+    document.querySelectorAll('[data-language]').forEach((button) => {
+      const selected = button.dataset.language === i18n.lang;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    languageObserver.observe(document.body, languageObserverOptions);
+  }
   const greeting = document.getElementById('greeting');
   const quickActions = document.getElementById('quick-actions');
   const pendingCount = document.getElementById('pending-count');
@@ -96,6 +167,23 @@
 
   const routes = {};
 
+  routes.pengaturan = async () => {
+    greeting.textContent = 'Preferensi tampilan panel admin.';
+    host.innerHTML = `
+      <div class="settings-stack"><section class="panel accent settings-panel">
+        <div class="settings-heading"><span class="settings-icon"><svg class="ico"><use href="#i-globe"/></svg></span>
+          <div><h2>Bahasa / Language</h2><p class="muted">Pilih bahasa antarmuka panel admin.</p></div></div>
+        <div class="language-choice" role="group" aria-label="Language">
+          <button type="button" class="language-option ${i18n.lang === 'id' ? 'active' : ''}" data-language="id" aria-pressed="${i18n.lang === 'id'}"><span class="language-code">ID</span><span>Bahasa Indonesia</span><span class="language-check">✓</span></button>
+          <button type="button" class="language-option ${i18n.lang === 'en' ? 'active' : ''}" data-language="en" aria-pressed="${i18n.lang === 'en'}"><span class="language-code">EN</span><span>English</span><span class="language-check">✓</span></button>
+        </div>
+      </section></div>`;
+    host.querySelectorAll('[data-language]').forEach((button) => button.addEventListener('click', () => {
+      i18n.setLang(button.dataset.language);
+      toast(i18n.lang === 'id' ? 'Bahasa diubah.' : 'Language changed.', 'success');
+    }));
+  };
+
   function render(view) {
     if (!routes[view]) view = 'dashboard';
     pageTitle.textContent = titles[view];
@@ -105,12 +193,23 @@
     document.querySelectorAll('#side-nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
     positionNavIndicator(true);
     host.innerHTML = '<div class="panel empty">Memuat…</div>';
-    routes[view]().catch((error) => {
+    routes[view]().then(() => {
+      translateAdminDOM();
+      pageTitle.textContent = i18n.lang === 'en' ? (ADMIN_EN[titles[view]] || titles[view]) : titles[view];
+    }).catch((error) => {
       host.innerHTML = `<div class="panel empty">${escapeHtml(error.message)}</div>`;
+      translateAdminDOM();
     });
   }
 
   function currentView() { return (location.hash.replace('#', '').split('?')[0] || 'dashboard'); }
+  i18n.onChange(() => {
+    // Terjemahkan di tempat: tidak mengulang request, mereset filter, atau
+    // mengganti tombol sehingga fokus keyboard tetap terjaga.
+    translateAdminDOM();
+    hideNavTip();
+    positionNavIndicator(false);
+  });
   window.addEventListener('hashchange', () => render(currentView()));
 
   /* ---------- DASHBOARD ---------- */
@@ -1502,12 +1601,13 @@
     const isRail = collapsed && desktopQuery.matches;
     shell.classList.toggle('sidebar-collapsed', collapsed);
     toggle.setAttribute('aria-expanded', String(!collapsed));
-    toggle.title = collapsed ? 'Tampilkan menu' : 'Sembunyikan menu';
+    toggle.title = collapsed ? (i18n.lang === 'en' ? 'Show menu' : 'Tampilkan menu') : (i18n.lang === 'en' ? 'Hide menu' : 'Sembunyikan menu');
     toggle.setAttribute('aria-label', toggle.title);
 
     navLinks.forEach((link) => {
       const labelEl = link.querySelector('.label');
-      const label = link.dataset.label || (link.dataset.label = (labelEl || link).textContent.trim());
+      const label = (labelEl || link).textContent.trim();
+      link.dataset.label = label;
       if (isRail) {
         link.setAttribute('aria-label', label);
       } else {
@@ -1546,12 +1646,13 @@
     if (shellEl) shellEl.classList.remove('no-anim');
   }));
   desktopQuery.addEventListener('change', () => { applySidebarState(readSidebarPref()); trackNavIndicator(); });
+  i18n.onChange(() => applySidebarState(document.getElementById('shell').classList.contains('sidebar-collapsed')));
 
   document.getElementById('logout-btn').addEventListener('click', async () => {
-    const keluar = await confirmAction('Apakah Anda yakin ingin logout?', {
-      title: 'Keluar dari akun?',
-      confirmText: 'Logout',
-      cancelText: 'Batal',
+    const keluar = await confirmAction(t('nav.logoutConfirm'), {
+      title: t('nav.logoutTitle'),
+      confirmText: t('nav.logout'),
+      cancelText: t('common.cancel'),
       tone: 'primary',
     });
     if (!keluar) return;
@@ -1561,6 +1662,7 @@
   });
 
   greeting.textContent = `Halo, ${user.name}.`;
+  translateAdminDOM();
   refreshPending();
   render(currentView());
 })();
