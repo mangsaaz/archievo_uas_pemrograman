@@ -972,17 +972,45 @@ a.contact-value:hover { text-decoration: underline; }
 .verification-filters--organization .period-filter input { width: 100%; height: 42px; min-width: 0; box-sizing: border-box; padding: 0 10px; border: 1px solid #d8e2ec; border-radius: 9px; background: #fff; font-size: 13px; }
 .verification-filters--organization .period-filter input:focus { border-color: var(--emerald, #10b981); outline: none; box-shadow: 0 0 0 3px rgba(16,185,129,.12); }
 .student-cell { display: flex; align-items: center; gap: 10px; min-width: 180px; }
-.report-table { width: 100%; table-layout: fixed; }
-.report-table th, .report-table td { vertical-align: middle; }
-.report-table th:nth-child(1), .report-table td:nth-child(1) { width: 17%; }
-.report-table th:nth-child(2), .report-table td:nth-child(2) { width: 16%; }
-.report-table th:nth-child(3), .report-table td:nth-child(3) { width: 13%; }
-.report-table th:nth-child(4), .report-table td:nth-child(4) { width: 10%; }
-.report-table th:nth-child(5), .report-table td:nth-child(5) { width: 19%; }
-.report-table th:nth-child(6), .report-table td:nth-child(6) { width: 10%; }
-.report-table th:nth-child(7), .report-table td:nth-child(7) { width: 9%; }
-.report-table th:nth-child(8), .report-table td:nth-child(8) { width: 106px; }
-.report-table td { overflow-wrap: anywhere; word-break: normal; }
+.report-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-top: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: #b8c8d5 transparent;
+}
+.report-table-scroll:focus-visible { outline: 3px solid rgba(16, 185, 129, .24); outline-offset: -3px; }
+.report-table-scroll::-webkit-scrollbar { height: 8px; }
+.report-table-scroll::-webkit-scrollbar-thumb { border-radius: 99px; background: #b8c8d5; }
+.report-table { width: max-content; min-width: 100%; table-layout: auto; }
+.report-table th, .report-table td { vertical-align: middle; white-space: nowrap; }
+.report-table th { padding-top: 12px; padding-bottom: 12px; }
+.report-table td { overflow-wrap: normal; word-break: normal; }
+.report-table th:first-child, .report-table td:first-child { min-width: 180px; }
+.report-table th:nth-child(2), .report-table td:nth-child(2) { min-width: 190px; }
+.report-table th:nth-child(3), .report-table td:nth-child(3) { min-width: 155px; }
+.report-table td:nth-child(2) .student-cell { min-width: 170px; }
+.report-table td:nth-child(2) .student-cell > div:last-child { min-width: 0; }
+.report-table td:nth-child(2) .student-cell b, .report-table td:nth-child(2) .student-cell .muted { overflow-wrap: normal; white-space: nowrap; }
+.report-table .actions { display: flex; flex-wrap: nowrap; gap: 6px; }
+.report-table .action-btn { min-width: 78px; }
+.report-table .report-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 330px;
+  min-width: 330px;
+  margin: 0;
+}
+.report-table .report-file > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.report-table .report-file .btn { width: 80px; justify-content: center; }
 .report-table td:nth-child(2) .student-cell { min-width: 0; }
 .report-table td:nth-child(2) .student-cell > div:last-child { min-width: 0; }
 .report-table td:nth-child(2) .student-cell b, .report-table td:nth-child(2) .student-cell .muted { overflow-wrap: anywhere; }
@@ -992,7 +1020,7 @@ a.contact-value:hover { text-decoration: underline; }
 .report-program span { display: block; overflow-wrap: anywhere; }
 .student-avatar { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; overflow: hidden; border: 1px solid #dbe5ed; border-radius: 50%; background: #eaf3f8; color: var(--navy); font: 700 15px 'DM Sans', sans-serif; }
 .student-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.report-file { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.report-file { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 0; }
 .report-file .btn { flex: none; }
 .ranking-list { display: grid; gap: 0; }
 .ranking-item { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 9px 0; border-bottom: 1px solid var(--line-soft); }
@@ -1111,7 +1139,12 @@ a.contact-value:hover { text-decoration: underline; }
 .student-filters .search-wrap { max-width: none; width: 100%; min-width: 0; }
 .student-filters > select, .student-filters .year-picker-wrap { min-width: 0; width: 100%; }
 .student-filters .period-filter { min-width: 0 !important; width: 100%; }
+.student-row-actions { display: grid; grid-template-columns: 80px 108px 92px; align-items: center; gap: 7px; width: max-content; }
+.student-row-actions .btn { width: 100%; justify-content: center; white-space: nowrap; }
 .favorite-btn .favorite-star { color: #dc2626; }
+.activity-description-cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-width: 280px; }
+.activity-description-cell > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-detail-btn { margin-left: 0; min-width: 72px; justify-content: center; }
 .student-filter-actions { display: contents; }
 .student-filter-actions .check-control { min-width: max-content; justify-self: center; }
 .student-filters:has(#m-generation-wrap:not([hidden])) .student-filter-actions .check-control { transform: translateX(50px); }
@@ -1257,7 +1290,7 @@ td b { color: var(--navy); font-weight: 600; }
 .activity-badge-favorite-removed { background: #fdf2f8; color: #9d174d; }
 .activity-badge-export { background: #cffafe; color: #0e7490; }
 .activity-badge-print { background: #e0e7ff; color: #4338ca; }
-.activity-detail-btn { margin-left: 10px; padding: 3px 7px; min-height: 26px; font-size: 11px; }
+.activity-detail-btn { margin-left: 0; padding: 3px 7px; min-height: 26px; font-size: 11px; }
 .audit-change-table { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 12px; }
 .audit-change-table th, .audit-change-table td { padding: 8px; border: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
 .audit-change-table th { background: #f5f8fa; color: var(--muted); font-size: 10px; text-transform: uppercase; }

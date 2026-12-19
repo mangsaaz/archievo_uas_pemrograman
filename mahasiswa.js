@@ -7,6 +7,7 @@
 
   const user = guard('student');
   if (!user) return;
+  if (user.language === 'id' || user.language === 'en') i18n.setLang(user.language);
 
   /* Versi aset halaman portofolio publik. Naikkan angka ini setiap portfolio.html/
      portfolio.js diubah, supaya tab portofolio yang dibuka dari dashboard tidak
@@ -132,7 +133,7 @@
   // Berkas privat wajib token, jadi tidak bisa dipakai langsung sebagai href/img.
   async function openPrivateFile(path) {
     const response = await fetch(api.fileUrl(path), { headers: { Authorization: 'Bearer ' + auth.token } });
-    if (!response.ok) throw new Error('Berkas tidak dapat dibuka.');
+    if (!response.ok) throw new Error(t('common.fileOpenFail'));
     const url = URL.createObjectURL(await response.blob());
     window.open(url, '_blank', 'noopener');
     setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -549,7 +550,7 @@
     window.addEventListener('hashchange', releasePhoto, { once: true });
     async function readFile(path) {
       const response = await fetch(api.fileUrl(path), { headers: { Authorization: 'Bearer ' + auth.token } });
-      if (!response.ok) throw new Error('Berkas tidak dapat dimuat.');
+      if (!response.ok) throw new Error(t('prof.fileLoadFail'));
       return response.blob();
     }
     async function showPhoto(path) {
@@ -661,7 +662,7 @@
       const extraSelect = document.getElementById('f-extra');
 
       async function load() {
-        body.innerHTML = '<div class="empty">Memuat…</div>';
+        body.innerHTML = `<div class="empty">${t('common.loading')}</div>`;
         const params = new URLSearchParams({ page: state.page, per_page: 8 });
         if (state.search) params.set('search', state.search);
         if (state.status) params.set('status', state.status);
@@ -965,6 +966,12 @@
 
     host.querySelectorAll('[data-language]').forEach((button) => button.addEventListener('click', () => {
       i18n.setLang(button.dataset.language);
+      const savedUser = auth.user;
+      if (savedUser) {
+        savedUser.language = i18n.lang;
+        localStorage.setItem('archievo_user', JSON.stringify(savedUser));
+      }
+      api.patch('/api/auth/language', { language: i18n.lang }).catch((error) => console.warn('Preferensi bahasa belum tersimpan ke database:', error));
       toast(t('set.langChanged'), 'success');
     }));
 
@@ -1249,7 +1256,10 @@
       tone: 'primary',
     }))) return;
     try { await api.post('/api/auth/logout'); } catch (error) { console.warn('Logout activity tidak tercatat:', error); }
+    // Preferensi bahasa bukan bagian dari sesi login; pastikan tetap tersimpan saat logout.
+    const selectedLanguage = i18n.lang;
     auth.clear();
+    try { localStorage.setItem('archievo-language', selectedLanguage); } catch { /* diamkan */ }
     location.href = 'index.html';
   });
 

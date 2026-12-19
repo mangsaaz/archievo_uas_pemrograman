@@ -12,6 +12,7 @@ STATEMENTS: list[str] = [
       email text not null unique,
       password text not null,
       role text not null default 'student' check (role in ('student','admin')),
+      language text not null default 'id' check (language in ('id','en')),
       created_at text not null default (datetime('now')),
       updated_at text not null default (datetime('now'))
     )
@@ -186,6 +187,11 @@ STATEMENTS: list[str] = [
 
 def create_schema() -> None:
     batch([(sql, ()) for sql in STATEMENTS])
+    # Migrasi kolom yang ditambahkan setelah instalasi awal. Aman dijalankan berulang kali.
+    try:
+        execute("alter table users add column language text not null default 'id'", ())
+    except TursoError:
+        pass
     # Migrasi audit trail. Aman dijalankan berulang kali.
     for column, definition in (("role", "text"), ("before_data", "text"),
                                ("after_data", "text"), ("changed_fields", "text")):

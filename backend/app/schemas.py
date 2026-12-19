@@ -35,6 +35,11 @@ class UserOut(BaseModel):
     role: str
     nim: str | None = None
     slug: str | None = None
+    language: str = 'id'
+
+
+class LanguageIn(BaseModel):
+    language: str = Field(pattern='^(id|en)$')
 
 
 class TokenOut(BaseModel):
@@ -178,6 +183,17 @@ class TrainingIn(BaseModel):
     organizer: str | None = Field(default=None, max_length=200)
     event_date: date | None = None
     duration: str | None = Field(default=None, max_length=100)
+    description: str | None = Field(default=None, max_length=5000)
+
+
+class AdminOrganizationIn(OrganizationIn):
+    user_id: int | None = None
+    verification_status: str | None = None
+
+
+class AdminTrainingIn(TrainingIn):
+    user_id: int | None = None
+    verification_status: str | None = None
     description: str | None = Field(default=None, max_length=5000)
 
 

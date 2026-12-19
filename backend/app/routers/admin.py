@@ -223,26 +223,35 @@ def list_students(
     if category and kind in {None, 'all', 'achievement'}:
         achievement_filters.append("a.category = ?")
         achievement_params.append(category)
-    if year is not None:
+    if year is not None and kind in {None, 'all', 'achievement'}:
         achievement_filters.append("a.year = ?")
         achievement_params.append(year)
-    if achievement_filters:
+
+    organization_filters: list[str] = []
+    organization_params: list[object] = []
+    if start_date and kind == 'organization':
+        organization_filters.append("o.start_date >= ?")
+        organization_params.append(start_date)
+    if end_date and kind == 'organization':
+        organization_filters.append("coalesce(o.end_date, o.start_date) <= ?")
+        organization_params.append(end_date)
+
+    training_filters: list[str] = []
+    training_params: list[object] = []
+    if year is not None and kind == 'training':
+        training_filters.append("cast(substr(t.event_date, 1, 4) as integer) = ?")
+        training_params.append(year)
+    if training_type and kind == 'training':
+        training_filters.append("t.type = ?")
+        training_params.append(training_type)
+
+    if kind in {None, 'all', 'achievement'}:
         achievement_where = " and ".join(["a.user_id = u.id", *achievement_filters])
         conditions.append(f"exists (select 1 from achievements a where {achievement_where})")
-    if kind == 'organization':
-        filters = ["o.user_id = u.id"]
-        params = []
-        if start_date: filters.append("o.start_date >= ?"); params.append(start_date)
-        if end_date: filters.append("coalesce(o.end_date, o.start_date) <= ?"); params.append(end_date)
-        conditions.append("exists (select 1 from organizations o where " + " and ".join(filters) + ")")
-        profile_params.extend(params)
+    elif kind == 'organization':
+        conditions.append("exists (select 1 from organizations o where " + " and ".join(["o.user_id = u.id", *organization_filters]) + ")")
     elif kind == 'training':
-        filters = ["t.user_id = u.id"]
-        params = []
-        if year is not None: filters.append("cast(substr(t.event_date, 1, 4) as integer) = ?"); params.append(year)
-        if training_type: filters.append("t.type = ?"); params.append(training_type)
-        conditions.append("exists (select 1 from trainings t where " + " and ".join(filters) + ")")
-        profile_params.extend(params)
+        conditions.append("exists (select 1 from trainings t where " + " and ".join(["t.user_id = u.id", *training_filters]) + ")")
 
     if generation is not None:
         conditions.append("p.generation = ?")
@@ -254,23 +263,27 @@ def list_students(
         conditions.append("exists (select 1 from admin_favorites f where f.admin_id = ? and f.student_id = u.id)")
         profile_params.append(admin["id"])
     where = " where " + " and ".join(conditions)
-    matching_where = " and ".join(["a.user_id = u.id", *achievement_filters])
-    matching_count = f"(select count(*) from achievements a where {matching_where})"
-    matching_titles = f"(select group_concat(a.title, '||') from achievements a where {matching_where})"
+    achievement_where = " and ".join(["a.user_id = u.id", *achievement_filters])
+    organization_where = " and ".join(["oo.user_id = u.id", *organization_filters])
+    training_where = " and ".join(["tt.user_id = u.id", *training_filters])
+    matching_count = f"(select count(*) from achievements a where {achievement_where})"
+    matching_titles = f"(select group_concat(a.title, '||') from achievements a where {achievement_where})"
     count_sql = "select count(*) as total from users u join student_profiles p on p.user_id=u.id" + where
-    where_params = [*search_params, *achievement_params, *profile_params]
+    where_params = [*search_params, *achievement_params, *organization_params, *training_params, *profile_params]
+    count_params = [*achievement_params, *organization_params, *training_params, *profile_params]
     total = int((query_one(count_sql, where_params) or {}).get("total") or 0)
     offset = (page - 1) * per_page
     rows = query_all(
         "select u.id,u.name,u.email,u.created_at,p.nim,p.study_program,p.generation,p.slug,p.photo,"
         f"{matching_count} as matching_achievements,{matching_titles} as matching_achievement_titles, "
-        "(select count(*) from organizations oo where oo.user_id=u.id) as organization_count, "
-        "(select group_concat(oo.organization_name, '||') from organizations oo where oo.user_id=u.id) as organization_titles, "
-        "(select count(*) from trainings tt where tt.user_id=u.id) as training_count, "
-        "(select group_concat(tt.title, '||') from trainings tt where tt.user_id=u.id) as training_titles, "
+        f"(select count(*) from organizations oo where {organization_where}) as organization_count, "
+        f"(select group_concat(oo.organization_name, '||') from organizations oo where {organization_where}) as organization_titles, "
+        f"(select count(*) from trainings tt where {training_where}) as training_count, "
+        f"(select group_concat(tt.title, '||') from trainings tt where {training_where}) as training_titles, "
         f"exists (select 1 from admin_favorites f where f.admin_id=? and f.student_id=u.id) as is_favorite"
         f" from users u join student_profiles p on p.user_id=u.id{where} order by u.created_at desc limit ? offset ?",
-        [*achievement_params, *achievement_params, admin["id"], *where_params, per_page, offset],
+        [*achievement_params, *achievement_params, *organization_params, *organization_params,
+         *training_params, *training_params, admin["id"], *where_params, per_page, offset],
     )
     return {
         "items": rows,
@@ -292,15 +305,18 @@ def student_detail(student_id: int, admin=Depends(require_admin)):
     if not student:
         raise HTTPException(status_code=404, detail="Mahasiswa tidak ditemukan.")
     student["achievements"] = query_all(
-        "select id,title,category,competition_level,organizer,year,rank,verification_status,verified_at "
+        "select id,title,category,competition_level,organizer,year,rank,verification_status,verified_at, "
+        "(select count(*) from achievement_documents d where d.achievement_id=achievements.id) as document_count "
         "from achievements where user_id=? order by year desc, id desc", (student_id,)
     )
     student["organizations"] = query_all(
-        "select id,organization_name,position,start_date,end_date,verification_status,verified_at "
+        "select id,organization_name,position,start_date,end_date,verification_status,verified_at, "
+        "case when document_file is not null and document_file <> '' then 1 else 0 end as has_document "
         "from organizations where user_id=? order by start_date desc, id desc", (student_id,)
     )
     student["trainings"] = query_all(
-        "select id,title,type,organizer,event_date,verification_status,verified_at "
+        "select id,title,type,organizer,event_date,verification_status,verified_at, "
+        "case when certificate_file is not null and certificate_file <> '' then 1 else 0 end as has_document "
         "from trainings where user_id=? order by event_date desc, id desc", (student_id,)
     )
     student["is_favorite"] = bool(query_one(

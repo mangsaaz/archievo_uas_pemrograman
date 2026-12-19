@@ -35,7 +35,7 @@ def create_access_token(user: dict[str, Any]) -> str:
 def _load_user(user_id: int) -> dict[str, Any]:
     user = query_one(
         """
-        select u.id, u.name, u.email, u.role, u.created_at,
+        select u.id, u.name, u.email, u.role, u.language, u.created_at,
                p.nim, p.full_name, p.slug
         from users u
         left join student_profiles p on p.user_id = u.id

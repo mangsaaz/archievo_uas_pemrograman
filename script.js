@@ -420,6 +420,10 @@ authForm?.addEventListener('submit', async (event) => {
       : await client.api.post('/api/auth/login', { email, password }, { auth: false });
 
     client.auth.save(result);
+    // Bahasa akun dari database menjadi sumber utama setelah login.
+    if (result.user.language === 'id' || result.user.language === 'en') {
+      localStorage.setItem('archievo-language', result.user.language);
+    }
     submitLabel.textContent = signup ? copy[language].successSignup : copy[language].successSignin;
     button.classList.add('success');
     setTimeout(() => redirectByRole(result.user.role), 650);

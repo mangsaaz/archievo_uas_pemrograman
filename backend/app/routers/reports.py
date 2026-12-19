@@ -9,7 +9,7 @@ from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 
 from ..db import execute, insert, query_all, query_one
-from ..schemas import AdminAchievementIn
+from ..schemas import AdminAchievementIn, AdminOrganizationIn, AdminTrainingIn
 from ..security import require_admin
 from ..services.helpers import log_activity, notify, paginate
 from ..services.uploads import delete_upload
@@ -80,9 +80,27 @@ def submission_report(
             conditions.append(f"({extra} like ? or description like ? or user_id in (select id from users where name like ?))")
             params.extend([term, term, term])
         where = " where " + " and ".join(conditions) if conditions else ""
+        if table == "achievements":
+            detail_columns = (
+                "category, competition_level, organizer, achievement_date as event_date, "
+                "rank, location, null as position, null as start_date, null as end_date, "
+                "null as activity_type, null as duration"
+            )
+        elif table == "organizations":
+            detail_columns = (
+                "null as category, null as competition_level, null as organizer, null as event_date, "
+                "null as rank, null as location, position, start_date, end_date, "
+                "null as activity_type, null as duration"
+            )
+        else:
+            detail_columns = (
+                "null as category, null as competition_level, organizer, event_date, "
+                "null as rank, null as location, null as position, null as start_date, "
+                "null as end_date, type as activity_type, duration"
+            )
         parts.append(
             f"select '{kind}' as kind,id,user_id,{title_col} as title,{year_col} as year,"
-            f"verification_status,rejection_reason,verified_at,created_at from {table}{where}"
+            f"{detail_columns},verification_status,rejection_reason,verified_at,created_at from {table}{where}"
         )
     union = " union all ".join(parts)
     total = int((query_one(f"select count(*) as total from ({union})", params) or {}).get("total") or 0)
@@ -295,6 +313,64 @@ def update_achievement(achievement_id: int, data: AdminAchievementIn, admin=Depe
         )
     log_activity(admin["id"], "update", f"Memperbarui prestasi #{achievement_id}", "achievements", achievement_id)
     return _detail(achievement_id)
+
+
+@router.post("/organizations", status_code=201)
+def create_organization(data: AdminOrganizationIn, admin=Depends(require_admin)):
+    if not data.user_id or not query_one("select id from users where id=? and role='student'", (data.user_id,)):
+        raise HTTPException(status_code=422, detail="Mahasiswa wajib dipilih.")
+    status = data.verification_status or "pending"
+    record_id = insert("""insert into organizations (user_id,organization_name,position,start_date,end_date,description,verification_status) values (?,?,?,?,?,?,?)""",
+                       (data.user_id, data.organization_name, data.position, data.start_date.isoformat() if data.start_date else None, data.end_date.isoformat() if data.end_date else None, data.description, status))
+    log_activity(admin["id"], "create", f"Menambah organisasi: {data.organization_name}", "organizations", record_id)
+    return query_one("select * from organizations where id=?", (record_id,))
+
+
+@router.put("/organizations/{record_id}")
+def update_organization(record_id: int, data: AdminOrganizationIn, admin=Depends(require_admin)):
+    if not query_one("select id from organizations where id=?", (record_id,)):
+        raise HTTPException(status_code=404, detail="Organisasi tidak ditemukan.")
+    execute("""update organizations set organization_name=?,position=?,start_date=?,end_date=?,description=?,verification_status=?,updated_at=datetime('now') where id=?""",
+            (data.organization_name, data.position, data.start_date.isoformat() if data.start_date else None, data.end_date.isoformat() if data.end_date else None, data.description, data.verification_status or "pending", record_id))
+    log_activity(admin["id"], "update", f"Memperbarui organisasi #{record_id}", "organizations", record_id)
+    return query_one("select * from organizations where id=?", (record_id,))
+
+
+@router.delete("/organizations/{record_id}", status_code=204)
+def delete_organization(record_id: int, admin=Depends(require_admin)):
+    if not query_one("select id from organizations where id=?", (record_id,)):
+        raise HTTPException(status_code=404, detail="Organisasi tidak ditemukan.")
+    execute("delete from organizations where id=?", (record_id,))
+    log_activity(admin["id"], "admin_delete", f"Menghapus organisasi #{record_id}", "organizations", record_id)
+
+
+@router.post("/trainings", status_code=201)
+def create_training(data: AdminTrainingIn, admin=Depends(require_admin)):
+    if not data.user_id or not query_one("select id from users where id=? and role='student'", (data.user_id,)):
+        raise HTTPException(status_code=422, detail="Mahasiswa wajib dipilih.")
+    status = data.verification_status or "pending"
+    record_id = insert("""insert into trainings (user_id,title,type,organizer,event_date,duration,description,verification_status) values (?,?,?,?,?,?,?,?)""",
+                       (data.user_id, data.title, data.type, data.organizer, data.event_date.isoformat() if data.event_date else None, data.duration, data.description, status))
+    log_activity(admin["id"], "create", f"Menambah pelatihan: {data.title}", "trainings", record_id)
+    return query_one("select * from trainings where id=?", (record_id,))
+
+
+@router.put("/trainings/{record_id}")
+def update_training(record_id: int, data: AdminTrainingIn, admin=Depends(require_admin)):
+    if not query_one("select id from trainings where id=?", (record_id,)):
+        raise HTTPException(status_code=404, detail="Pelatihan tidak ditemukan.")
+    execute("""update trainings set title=?,type=?,organizer=?,event_date=?,duration=?,description=?,verification_status=?,updated_at=datetime('now') where id=?""",
+            (data.title, data.type, data.organizer, data.event_date.isoformat() if data.event_date else None, data.duration, data.description, data.verification_status or "pending", record_id))
+    log_activity(admin["id"], "update", f"Memperbarui pelatihan #{record_id}", "trainings", record_id)
+    return query_one("select * from trainings where id=?", (record_id,))
+
+
+@router.delete("/trainings/{record_id}", status_code=204)
+def delete_training(record_id: int, admin=Depends(require_admin)):
+    if not query_one("select id from trainings where id=?", (record_id,)):
+        raise HTTPException(status_code=404, detail="Pelatihan tidak ditemukan.")
+    execute("delete from trainings where id=?", (record_id,))
+    log_activity(admin["id"], "admin_delete", f"Menghapus pelatihan #{record_id}", "trainings", record_id)
 
 
 @router.delete("/achievements/{achievement_id}", status_code=204)

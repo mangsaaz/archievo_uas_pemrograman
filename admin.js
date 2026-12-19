@@ -7,6 +7,7 @@
 
   const user = guard('admin');
   if (!user) return;
+  if (user.language === 'id' || user.language === 'en') i18n.setLang(user.language);
 
   const titles = {
     dashboard: 'Dashboard', verifikasi: 'Verifikasi Dokumen', mahasiswa: 'Data Mahasiswa',
@@ -36,7 +37,7 @@
     'Cari mahasiswa dan prestasi dengan satu pencarian global.':'Search students and achievements in one place.', 'Cari nama, email, NIM, program studi, atau informasi prestasi. Gunakan kategori dan tahun untuk mempersempit hasil.':'Search by name, email, student ID, study program, or achievement information. Use category and year to narrow results.', 'Cari nama, email, atau NIM...':'Search name, email, or student ID...', 'Kelola dan rekap seluruh pengajuan mahasiswa.':'Manage and summarize all student submissions.', 'Rekap prestasi, organisasi, pelatihan, dan seminar mahasiswa.':'Summary of student achievements, organizations, training, and seminars.', 'Jejak aksi penting di dalam sistem.':'A record of important system actions.', 'Cari pengguna, NIM, atau email...':'Search user, student ID, or email...', 'Cari pengajuan…':'Search submissions…',
     'Jenis':'Type', 'Judul':'Title', 'Kategori':'Category', 'Tahun':'Year', 'Peran':'Role', 'Kegiatan':'Event', 'Penyelenggara':'Organizer', 'Nama':'Name', 'Program Studi':'Study Program', 'Angkatan':'Intake', 'Semua angkatan':'All intakes', 'Semua data':'All data', 'Semua program studi':'All study programs', 'Semua jenis kegiatan':'All event types', 'Semua role':'All roles', 'Semua aksi':'All actions', 'Semua fitur':'All features', 'Menunggu Verifikasi':'Pending Verification', 'Pelatihan':'Training', 'Pengajuan':'Submission', 'Berkas':'Files', 'Diverifikasi':'Verified on', 'Favorit':'Favorites', 'Ekspor':'Export', 'Cetak':'Print', 'Data tabel':'Table data', 'Format spreadsheet':'Spreadsheet format', 'Siap dicetak':'Ready to print',
     'Periode organisasi':'Organization period', 'Periode mulai':'Start date', 'Periode selesai':'End date', 'Mulai':'Start', 'Selesai':'End', 'Tanggal':'Date', 'Tingkat':'Level', 'Jabatan':'Position', 'Peringkat':'Rank', 'Lokasi':'Location', 'Durasi':'Duration', 'Deskripsi':'Description', 'Dokumen bukti':'Evidence documents', 'Alasan penolakan (wajib bila menolak)':'Rejection reason (required to reject)', 'Buka':'Open', 'Tolak':'Reject', 'Tutup':'Close', 'Tidak ada dokumen.':'No documents available.', 'Tidak ada pengajuan pada filter ini.':'No submissions match these filters.', 'Tidak ada aktivitas pada filter ini.':'No activity matches these filters.',
-    'PROFIL MAHASISWA':'STUDENT PROFILE', 'Detail mahasiswa':'Student details', 'Profil dan seluruh data pengajuan mahasiswa.':'Student profile and all submissions.', 'Periode':'Period', 'Penyelenggara / Tanggal':'Organizer / Date', 'Belum ada data prestasi.':'No achievement data yet.', 'Belum ada data organisasi.':'No organization data yet.', 'Belum ada data pelatihan & seminar.':'No training or seminar data yet.', 'Status verifikasi':'Verification status', 'Nama prestasi':'Achievement name', 'Gagal memuat mahasiswa':'Failed to load students', 'Pilih mahasiswa terlebih dahulu.':'Choose a student first.',
+    'PROFIL MAHASISWA':'STUDENT PROFILE', 'Detail mahasiswa':'Student details', 'Profil dan seluruh data pengajuan mahasiswa.':'Student profile and all submissions.', 'Periode':'Period', 'Penyelenggara / Tanggal':'Organizer / Date', 'Belum ada data prestasi.':'No achievement data yet.', 'Belum ada data organisasi.':'No organization data yet.', 'Belum ada data pelatihan & seminar.':'No training or seminar data yet.', 'Status verifikasi':'Verification status', 'Nama prestasi':'Achievement name', 'Gagal memuat mahasiswa':'Failed to load students', 'Pilih mahasiswa terlebih dahulu.':'Choose a student first.', 'Lihat':'View', 'Buka':'Open', 'Tidak ada berkas':'No files available', 'Tidak ada berkas.':'No files available.', 'Tidak ada dokumen.':'No documents available.', 'Gagal membuka dokumen.':'Failed to open document.', 'Dokumen tidak dapat dibuka.':'Document could not be opened.', 'Tidak dapat mengambil file.':'Could not retrieve file.', 'Gagal membuka file.':'Failed to open file.', 'Kurang dari 1 bulan':'Less than 1 month', 'Masih aktif':'Active',
     'Tambah':'Add', 'Tambah Favorit':'Add Favorite', 'Hapus Favorit':'Remove Favorite', 'Akun':'Account', 'Profil':'Profile', 'Kontak Profil':'Profile Contacts', 'Favorit Mahasiswa':'Favorite Students', 'Sebelum':'Before', 'Sesudah':'After', 'Detail aktivitas':'Activity details', 'Detail perubahan tidak tersedia untuk aktivitas lama.':'Change details are unavailable for older activity.', 'Sistem':'System', 'Data dihapus.':'Data deleted.', 'Hapus data ini secara permanen?':'Permanently delete this data?', 'Hapus pengajuan ini secara permanen?':'Permanently delete this submission?', 'Pengajuan dihapus.':'Submission deleted.', 'Pengajuan diverifikasi.':'Submission verified.', 'Pengajuan ditolak.':'Submission rejected.', 'Alasan penolakan wajib diisi.':'A rejection reason is required.', 'Prestasi diperbarui.':'Achievement updated.', 'Prestasi ditambahkan.':'Achievement added.', 'Mahasiswa sudah ada di favorit.':'This student is already in favorites.', 'Apakah Anda yakin ingin logout?':'Are you sure you want to log out?', 'Keluar dari akun?':'Log out of your account?',
     'Halaman sebelumnya':'Previous page', 'Halaman berikutnya':'Next page', 'Pilih tahun prestasi':'Choose achievement year', 'Pilih tahun kegiatan':'Choose event year', 'Lima tahun sebelumnya':'Previous five years', 'Lima tahun berikutnya':'Next five years', 'Tahun sebelumnya':'Previous year', 'Tahun berikutnya':'Next year', 'Arahkan ke bagian chart':'Hover over a chart segment', 'Arahkan ke titik chart':'Hover over a chart point', 'Diagram prestasi berdasarkan kategori':'Achievements by category chart', 'Grafik pencapaian prestasi berdasarkan tahun':'Achievements by year chart',
     'Akademik':'Academic', 'Nonakademik':'Non-academic', 'Penelitian':'Research', 'Kompetisi':'Competition', 'Pengabdian Masyarakat':'Community Service', 'Lainnya':'Other', 'Internasional':'International', 'Nasional':'National', 'Provinsi':'Provincial', 'Kabupaten/Kota':'Regency/City', 'Universitas':'University', 'Fakultas':'Faculty',
@@ -180,6 +181,12 @@
       </section></div>`;
     host.querySelectorAll('[data-language]').forEach((button) => button.addEventListener('click', () => {
       i18n.setLang(button.dataset.language);
+      const savedUser = auth.user;
+      if (savedUser) {
+        savedUser.language = i18n.lang;
+        localStorage.setItem('archievo_user', JSON.stringify(savedUser));
+      }
+      api.patch('/api/auth/language', { language: i18n.lang }).catch((error) => console.warn('Preferensi bahasa belum tersimpan ke database:', error));
       toast(i18n.lang === 'id' ? 'Bahasa diubah.' : 'Language changed.', 'success');
     }));
   };
@@ -638,15 +645,25 @@
         ? `<img src="${api.baseUrl}/uploads/${escapeHtml(student.photo)}" alt="Foto ${escapeHtml(student.name)}" />`
         : escapeHtml((student.name || '?').trim().charAt(0).toUpperCase());
       const status = (value) => statusBadge(value);
-      const achievementRows = student.achievements?.length ? student.achievements.map((item) => `<tr><td><b>${escapeHtml(item.title)}</b></td><td>${escapeHtml(item.category || '—')}</td><td>${item.year || '—'}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="4"><div class="empty">Belum ada data prestasi.</div></td></tr>';
-      const organizationRows = student.organizations?.length ? student.organizations.map((item) => `<tr><td><b>${escapeHtml(item.organization_name)}</b></td><td>${escapeHtml(item.position || '—')}</td><td>${escapeHtml(item.start_date || '—')} – ${escapeHtml(item.end_date || '—')}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="4"><div class="empty">Belum ada data organisasi.</div></td></tr>';
-      const trainingRows = student.trainings?.length ? student.trainings.map((item) => `<tr><td><b>${escapeHtml(item.title)}</b></td><td>${escapeHtml(item.type || '—')}</td><td>${escapeHtml(item.organizer || '—')} · ${escapeHtml(item.event_date || '—')}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="4"><div class="empty">Belum ada data pelatihan & seminar.</div></td></tr>';
+      const date = (value) => formatDate(value);
+      const duration = (start, end) => {
+        if (!start) return '—';
+        const from = new Date(start); const to = end ? new Date(end) : new Date();
+        let months = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+        if (to.getDate() < from.getDate()) months -= 1;
+        if (months < 1) return 'Kurang dari 1 bulan';
+        const years = Math.floor(months / 12); months %= 12;
+        return [years ? `${years} tahun` : '', months ? `${months} bulan` : ''].filter(Boolean).join(' ') || '1 bulan';
+      };
+      const achievementRows = student.achievements?.length ? student.achievements.map((item) => `<tr><td><b>${escapeHtml(item.title)}</b></td><td>${escapeHtml(item.category || '—')}</td><td>${escapeHtml(item.competition_level || '—')}</td><td>${escapeHtml(item.organizer || '—')}</td><td>${item.year || '—'}</td><td>${escapeHtml(item.rank || '—')}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="7"><div class="empty">Belum ada data prestasi.</div></td></tr>';
+      const organizationRows = student.organizations?.length ? student.organizations.map((item) => `<tr><td><b>${escapeHtml(item.organization_name)}</b></td><td>${escapeHtml(item.position || '—')}</td><td>${date(item.start_date)}</td><td>${item.end_date ? date(item.end_date) : 'Masih aktif'}</td><td>${duration(item.start_date, item.end_date)}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="6"><div class="empty">Belum ada data organisasi.</div></td></tr>';
+      const trainingRows = student.trainings?.length ? student.trainings.map((item) => `<tr><td><b>${escapeHtml(item.title)}</b></td><td>${escapeHtml(item.type || '—')}</td><td>${escapeHtml(item.organizer || '—')}</td><td>${date(item.event_date)}</td><td>${escapeHtml(item.duration || '—')}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="6"><div class="empty">Belum ada data pelatihan & seminar.</div></td></tr>';
       const modal = openModal(`<div class="modal-head"><div><span class="modal-kicker">PROFIL MAHASISWA</span><h2>Detail mahasiswa</h2><p class="muted">Profil dan seluruh data pengajuan mahasiswa.</p></div><button class="modal-close" type="button" aria-label="Tutup">×</button></div>
         <div class="student-detail-head"><div class="student-avatar student-detail-avatar">${avatar}</div><div><h3>${escapeHtml(student.name)}</h3><p class="muted">${escapeHtml(student.nim || '—')} · ${escapeHtml(student.study_program || 'Belum diisi')} · Angkatan ${student.generation || '—'}</p><p class="muted">${escapeHtml(student.email || '')}</p></div></div>
         <div class="student-detail-stats"><span><b>${student.achievements?.length || 0}</b> Prestasi</span><span><b>${student.organizations?.length || 0}</b> Organisasi</span><span><b>${student.trainings?.length || 0}</b> Pelatihan & Seminar</span></div>
-        <section class="detail-section"><h3>Prestasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Judul</th><th>Kategori</th><th>Tahun</th><th>Status</th></tr></thead><tbody>${achievementRows}</tbody></table></div></section>
-        <section class="detail-section"><h3>Organisasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Organisasi</th><th>Peran</th><th>Periode</th><th>Status</th></tr></thead><tbody>${organizationRows}</tbody></table></div></section>
-        <section class="detail-section"><h3>Pelatihan & Seminar</h3><div class="detail-table-wrap"><table><thead><tr><th>Kegiatan</th><th>Jenis</th><th>Penyelenggara / Tanggal</th><th>Status</th></tr></thead><tbody>${trainingRows}</tbody></table></div></section>`);
+        <section class="detail-section"><h3>Prestasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Prestasi</th><th>Kategori</th><th>Tingkat</th><th>Penyelenggara</th><th>Tahun</th><th>Peringkat</th><th>Status</th></tr></thead><tbody>${achievementRows}</tbody></table></div></section>
+        <section class="detail-section"><h3>Organisasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Organisasi</th><th>Jabatan</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Status</th></tr></thead><tbody>${organizationRows}</tbody></table></div></section>
+        <section class="detail-section"><h3>Pelatihan & Seminar</h3><div class="detail-table-wrap"><table><thead><tr><th>Kegiatan</th><th>Jenis</th><th>Penyelenggara</th><th>Tanggal</th><th>Durasi</th><th>Status</th></tr></thead><tbody>${trainingRows}</tbody></table></div></section>`);
       modal.querySelector('.modal-close').addEventListener('click', closeModal);
     } catch (error) { toast(error.message, 'error'); }
   }
@@ -783,7 +800,7 @@
               <td class="muted">${escapeHtml(row.study_program || '—')}</td>
               <td class="muted">${row.generation || '—'}</td>
               <td>${typeConfig.cell(row)}</td>
-              <td><div class="actions"><button class="btn small" type="button" data-detail="${row.id}">Detail</button><button class="btn ghost small favorite-btn" type="button" data-favorite="${row.id}" data-active="${row.is_favorite ? 'true' : 'false'}"><span class="favorite-star" aria-hidden="true">${row.is_favorite ? '★' : '☆'}</span> ${row.is_favorite ? 'Favorit' : 'Simpan'}</button><a class="btn ghost small" href="portfolio.html?u=${encodeURIComponent(row.slug)}" target="_blank" rel="noopener">Portofolio</a></div></td>
+              <td><div class="student-row-actions"><button class="btn small" type="button" data-detail="${row.id}">Detail</button><button class="btn ghost small favorite-btn" type="button" data-favorite="${row.id}" data-active="${row.is_favorite ? 'true' : 'false'}"><span class="favorite-star" aria-hidden="true">${row.is_favorite ? '★' : '☆'}</span> ${row.is_favorite ? 'Favorit' : 'Simpan'}</button><a class="btn ghost small" href="portfolio.html?u=${encodeURIComponent(row.slug)}" target="_blank" rel="noopener">Portofolio</a></div></td>
             </tr>`).join('')}</tbody>
           </table>
           <div class="pagination">
@@ -1067,7 +1084,7 @@
                 <button type="button" data-export-format="pdf"><span>PDF</span><small>Siap dicetak</small></button>
               </div>
             </div>
-            <button class="btn" id="r-add" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Tambah prestasi</button>
+            <button class="btn" id="r-add" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span id="r-add-label">Tambah prestasi</span></button>
           </div>
         </div>
         <div id="r-body"></div>
@@ -1149,26 +1166,45 @@
             state.page = Math.max(1, data.meta.pages || 1);
             return load();
           }
-          body.innerHTML = '<div class="empty">Tidak ada data pada filter ini.</div>';
+          body.innerHTML = `<div class="empty">${i18n.lang === 'en' ? 'No data matches these filters.' : 'Tidak ada data pada filter ini.'}</div>`;
           return;
         }
+        const kindLabel = { achievement: 'Prestasi', organization: 'Organisasi', training: 'Pelatihan & Seminar' };
+        const studentCell = (row) => `<div class="student-cell"><div class="student-avatar">${row.photo ? `<img src="${api.baseUrl}/uploads/${escapeHtml(row.photo)}" alt="" />` : escapeHtml((row.student_name || '?').trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(row.student_name)}</b><div class="muted">${escapeHtml(row.nim || '—')}</div></div></div>`;
+        const documentCell = (row) => row.documents?.length ? row.documents.map((doc) => `<div class="report-file"><span class="muted">${escapeHtml(doc.file_name)}</span><button class="btn ghost small report-view-btn" type="button" data-report-doc="${doc.id}" data-report-kind="${row.kind}" aria-label="${i18n.lang === 'en' ? 'View document' : 'Lihat dokumen'}" title="${i18n.lang === 'en' ? 'View document' : 'Lihat dokumen'}"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> ${i18n.lang === 'en' ? 'View' : 'Lihat'}</button></div>`).join('') : `<span class="muted">${i18n.lang === 'en' ? 'No files available' : 'Tidak ada berkas'}</span>`;
+        const durationBetween = (start, end) => {
+          if (!start) return '—';
+          const from = new Date(start);
+          const to = end ? new Date(end) : new Date();
+          let months = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+          if (to.getDate() < from.getDate()) months -= 1;
+          if (months < 1) return 'Kurang dari 1 bulan';
+          const years = Math.floor(months / 12);
+          months %= 12;
+          return [years ? `${years} tahun` : '', months ? `${months} bulan` : ''].filter(Boolean).join(' ') || '1 bulan';
+        };
+        const headers = state.kind === 'achievement'
+          ? ['Prestasi', 'Mahasiswa', 'Program Studi', 'Kategori', 'Tingkat', 'Penyelenggara', 'Tanggal', 'Peringkat', 'Lokasi', 'Berkas', 'Status', 'Diverifikasi', 'Aksi']
+          : state.kind === 'organization'
+            ? ['Organisasi', 'Mahasiswa', 'Program Studi', 'Jabatan', 'Mulai', 'Selesai', 'Durasi', 'Berkas', 'Status', 'Diverifikasi', 'Aksi']
+            : state.kind === 'training'
+              ? ['Kegiatan', 'Mahasiswa', 'Program Studi', 'Jenis', 'Penyelenggara', 'Tanggal', 'Durasi', 'Sertifikat', 'Status', 'Diverifikasi', 'Aksi']
+              : ['Pengajuan', 'Mahasiswa', 'Program Studi', 'Jenis', 'Berkas', 'Status', 'Diverifikasi', 'Aksi'];
+        const cells = (row) => {
+          const common = `<td>${studentCell(row)}</td><td class="report-program"><span>${escapeHtml(row.study_program || 'Belum diisi')}</span></td>`;
+          const status = `<td>${statusBadge(row.verification_status)}</td><td class="muted">${formatDate(row.verified_at)}</td><td><div class="actions"><button class="btn ghost small action-btn" type="button" data-edit="${row.id}" aria-label="Edit pengajuan" title="Edit pengajuan"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg> Edit</button><button class="btn danger small action-btn" type="button" data-del="${row.id}" data-kind="${row.kind}" aria-label="Hapus pengajuan" title="Hapus pengajuan"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Hapus</button></div></td>`;
+          if (state.kind === 'achievement') return `<td><b>${escapeHtml(row.title)}</b></td>${common}<td>${escapeHtml(row.category || '—')}</td><td>${escapeHtml(row.competition_level || '—')}</td><td>${escapeHtml(row.organizer || '—')}</td><td>${formatDate(row.event_date)}</td><td>${escapeHtml(row.rank || '—')}</td><td>${escapeHtml(row.location || '—')}</td><td>${documentCell(row)}</td>${status}`;
+          if (state.kind === 'organization') return `<td><b>${escapeHtml(row.title)}</b></td>${common}<td>${escapeHtml(row.position || '—')}</td><td>${formatDate(row.start_date)}</td><td>${row.end_date ? formatDate(row.end_date) : 'Masih aktif'}</td><td>${durationBetween(row.start_date, row.end_date)}</td><td>${documentCell(row)}</td>${status}`;
+          if (state.kind === 'training') return `<td><b>${escapeHtml(row.title)}</b></td>${common}<td>${escapeHtml(row.activity_type || '—')}</td><td>${escapeHtml(row.organizer || '—')}</td><td>${formatDate(row.event_date)}</td><td>${escapeHtml(row.duration || '—')}</td><td>${documentCell(row)}</td>${status}`;
+          return `<td><b>${escapeHtml(row.title)}</b><div class="muted">${row.year || '—'}</div></td>${common}<td>${escapeHtml(kindLabel[row.kind] || row.kind)}</td><td>${documentCell(row)}</td>${status}`;
+        };
         body.innerHTML = `
-          <table class="report-table">
-            <thead><tr><th>Pengajuan</th><th>Mahasiswa</th><th>Program Studi</th><th>Jenis</th><th>Berkas</th><th>Status</th><th>Diverifikasi</th><th>Aksi</th></tr></thead>
-            <tbody>${rows.map((row) => `<tr>
-              <td><b>${escapeHtml(row.title)}</b><div class="muted">${row.year || '—'}</div></td>
-              <td><div class="student-cell"><div class="student-avatar">${row.photo ? `<img src="${api.baseUrl}/uploads/${escapeHtml(row.photo)}" alt="" />` : escapeHtml((row.student_name || '?').trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(row.student_name)}</b><div class="muted">${escapeHtml(row.nim || '—')}</div></div></div></td>
-              <td class="report-program"><span>${escapeHtml(row.study_program || 'Belum diisi')}</span></td>
-              <td>${escapeHtml({ achievement: 'Prestasi', organization: 'Organisasi', training: 'Pelatihan & Seminar' }[row.kind] || row.kind)}</td>
-              <td>${row.documents?.length ? row.documents.map((doc) => `<div class="report-file"><span class="muted">${escapeHtml(doc.file_name)}</span><button class="btn ghost small report-view-btn" type="button" data-report-doc="${doc.id}" data-report-kind="${row.kind}" aria-label="Lihat dokumen" title="Lihat dokumen"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> Lihat</button></div>`).join('') : '<span class="muted">Tidak ada berkas</span>'}</td>
-              <td>${statusBadge(row.verification_status)}</td>
-              <td class="muted">${formatDate(row.verified_at)}</td>
-              <td><div class="actions">
-                <button class="btn ghost small action-btn" type="button" data-edit="${row.id}" ${row.kind === 'achievement' ? '' : 'hidden'} aria-label="Edit pengajuan" title="Edit pengajuan"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg> Edit</button>
-                <button class="btn danger small action-btn" type="button" data-del="${row.id}" data-kind="${row.kind}" aria-label="Hapus pengajuan" title="Hapus pengajuan"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Hapus</button>
-              </div></td>
-            </tr>`).join('')}</tbody>
-          </table>
+          <div class="report-table-scroll" role="region" aria-label="Tabel laporan pengajuan" tabindex="0">
+            <table class="report-table">
+              <thead><tr>${headers.map((header) => `<th>${header}</th>`).join('')}</tr></thead>
+              <tbody>${rows.map((row) => `<tr>${cells(row)}</tr>`).join('')}</tbody>
+            </table>
+          </div>
           <div class="pagination">
             <span>${data.meta.total} pengajuan · hal ${data.meta.page}/${data.meta.pages || 1}</span>
             <button class="pagination-arrow" type="button" data-page="${data.meta.page - 1}" aria-label="Halaman sebelumnya" ${data.meta.has_prev ? '' : 'disabled'}>‹</button>
@@ -1185,7 +1221,8 @@
         body.querySelectorAll('[data-edit]').forEach((btn) =>
           btn.addEventListener('click', () => {
             const row = rows.find((r) => r.id === Number(btn.dataset.edit));
-            openReportForm(row, load);
+            if (state.kind === 'organization' || state.kind === 'training') openGenericReportForm(row, state.kind, load);
+            else openReportForm(row, load);
           }));
         body.querySelectorAll('[data-report-doc]').forEach((btn) => {
           btn.addEventListener('click', async () => {
@@ -1220,9 +1257,33 @@
       }
     }
 
+    async function openGenericReportForm(item, kind, done) {
+      const isOrganization = kind === 'organization';
+      const isEdit = Boolean(item);
+      const value = (key) => escapeHtml(item?.[key] ?? '');
+      const label = isOrganization ? 'organisasi' : 'pelatihan/seminar';
+      const modal = openModal(`<h2>${isEdit ? 'Edit' : 'Tambah'} ${label}</h2><p class="muted">Kelola data ${label} dari laporan admin.</p><form id="generic-report-form" class="form-grid" style="margin-top:16px">
+        <div class="field full"><label class="field-label">Mahasiswa</label><select name="user_id" ${isEdit ? 'disabled' : ''}><option value="">Memuat...</option></select></div>
+        <div class="field full"><label class="field-label">${isOrganization ? 'Nama organisasi' : 'Nama kegiatan'}</label><input name="${isOrganization ? 'organization_name' : 'title'}" value="${value(isOrganization ? 'title' : 'title')}" required minlength="2" /></div>
+        ${isOrganization ? `<div class="field"><label class="field-label">Jabatan</label><input name="position" value="${value('position')}" /></div><div class="field"><label class="field-label">Mulai</label><input name="start_date" type="date" value="${value('start_date')}" /></div><div class="field"><label class="field-label">Selesai</label><input name="end_date" type="date" value="${value('end_date')}" /></div>` : `<div class="field"><label class="field-label">Jenis</label><input name="type" value="${value('activity_type')}" /></div><div class="field"><label class="field-label">Penyelenggara</label><input name="organizer" value="${value('organizer')}" /></div><div class="field"><label class="field-label">Tanggal</label><input name="event_date" type="date" value="${value('event_date')}" /></div><div class="field"><label class="field-label">Durasi</label><input name="duration" value="${value('duration')}" /></div>`}
+        <div class="field"><label class="field-label">Status</label><select name="verification_status"><option value="pending" ${item?.verification_status === 'pending' ? 'selected' : ''}>Menunggu Verifikasi</option><option value="verified" ${item?.verification_status === 'verified' ? 'selected' : ''}>Terverifikasi</option><option value="rejected" ${item?.verification_status === 'rejected' ? 'selected' : ''}>Ditolak</option></select></div>
+        <div class="field full"><label class="field-label">Deskripsi</label><textarea name="description">${value('description')}</textarea></div><div class="modal-actions full"><button class="btn ghost" type="button" data-cancel>Batal</button><button class="btn" type="submit">Simpan</button></div></form>`);
+      modal.querySelector('[data-cancel]').addEventListener('click', closeModal);
+      const userSelect = modal.querySelector('[name="user_id"]');
+      if (isEdit) userSelect.innerHTML = `<option value="${item.user_id}" selected>${escapeHtml(item.student_name || 'Mahasiswa')} (${escapeHtml(item.nim || '—')})</option>`;
+      else { const students = await api.get('/api/admin/students?per_page=100'); userSelect.innerHTML = '<option value="">Pilih mahasiswa...</option>' + students.items.map((s) => `<option value="${s.id}">${escapeHtml(s.name)} — ${escapeHtml(s.nim || '—')}</option>`).join(''); }
+      modal.querySelector('#generic-report-form').addEventListener('submit', async (event) => {
+        event.preventDefault(); const form = new FormData(event.target); const data = Object.fromEntries(form.entries());
+        const payload = { ...data, user_id: isEdit ? item.user_id : Number(data.user_id || 0) };
+        if (isEdit) await api.put(`/api/admin/reports/${kind}s/${item.id}`, payload); else await api.post(`/api/admin/reports/${kind}s`, payload);
+        toast(isEdit ? 'Data diperbarui.' : 'Data ditambahkan.', 'success'); closeModal(); done(); refreshPending();
+      });
+    }
+
     function updateReportKindUI() {
       const kind = kindSelect.value;
       state.kind = kind;
+      document.getElementById('r-add-label').textContent = kind === 'organization' ? 'Tambah organisasi' : kind === 'training' ? 'Tambah pelatihan' : 'Tambah prestasi';
       categorySelect.hidden = kind !== 'achievement';
       trainingTypeSelect.hidden = kind !== 'training';
       yearWrap.hidden = kind === 'organization';
@@ -1253,7 +1314,10 @@
     startDateInput.addEventListener('change', () => { state.page = 1; load(); });
     endDateInput.addEventListener('change', () => { state.page = 1; load(); });
     updateReportKindUI();
-    document.getElementById('r-add').addEventListener('click', () => openReportForm(null, load));
+    document.getElementById('r-add').addEventListener('click', () => {
+      if (state.kind === 'organization' || state.kind === 'training') return openGenericReportForm(null, state.kind, load);
+      openReportForm(null, load);
+    });
     const exportTrigger = document.getElementById('r-export');
     const exportMenu = document.getElementById('r-export-menu');
     exportTrigger.addEventListener('click', () => {
@@ -1284,9 +1348,34 @@
       } else {
         await api.post('/api/admin/activity-logs/record', { action: 'print', table_name: 'reports', description: 'Mencetak laporan.' });
         const table = [headers, ...values].map((row, index) => `<tr>${row.map((cell) => `<${index ? 'td' : 'th'}>${escapeHtml(cell)}</${index ? 'td' : 'th'}>`).join('')}</tr>`).join('');
-        const printWindow = window.open('', '_blank');
-        printWindow.document.write(`<html><head><title>Laporan Pengajuan Archievo</title><style>body{font:12px Arial;color:#172b4d}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd6e0;padding:7px;text-align:left}th{background:#eef3f7}</style></head><body><h1>Laporan Pengajuan</h1><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><table>${table}</table><script>window.print();<\/script></body></html>`);
-        printWindow.document.close();
+        // Cetak di tab yang sama; konten laporan hanya terlihat saat print.
+        const printRoot = document.createElement('div');
+        printRoot.id = 'report-print-root';
+        printRoot.innerHTML = `<h1>Laporan Pengajuan</h1><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><table>${table}</table>`;
+        const printStyle = document.createElement('style');
+        printStyle.textContent = `
+          #report-print-root { display: none; }
+          @page { size: auto; margin: 12mm; }
+          @media print {
+            body > *:not(#report-print-root) { display: none !important; }
+            #report-print-root { display: block !important; color: #172b4d; font: 12px Arial, sans-serif; }
+            #report-print-root h1 { font-size: 20px; }
+            #report-print-root table { width: 100%; border-collapse: collapse; }
+            #report-print-root th, #report-print-root td { border: 1px solid #ccd6e0; padding: 7px; text-align: left; }
+            #report-print-root th { background: #eef3f7; }
+          }
+        `;
+        document.head.appendChild(printStyle);
+        document.body.appendChild(printRoot);
+        const cleanupPrint = () => {
+          printRoot.remove();
+          printStyle.remove();
+          window.removeEventListener('afterprint', cleanupPrint);
+        };
+        window.addEventListener('afterprint', cleanupPrint, { once: true });
+        translateAdminDOM();
+        try { window.print(); }
+        catch (error) { cleanupPrint(); throw error; }
       }
       exportMenu.hidden = true; exportTrigger.setAttribute('aria-expanded', 'false');
     }
@@ -1444,7 +1533,7 @@
               <td><b>${escapeHtml(row.user_name || 'Sistem')}</b><div class="muted">${ROLE_LABEL[row.role] || '—'}${row.user_id ? '' : ' · sistem'}</div></td>
               <td><span class="badge ${ACTION_CLASS[row.action] || 'badge-pending'}">${escapeHtml(ACTION_LABEL[row.action] || row.action)}</span></td>
               <td class="muted">${escapeHtml(TABLE_LABEL[row.table_name] || row.table_name || '—')}</td>
-              <td class="muted">${escapeHtml(row.description || '')}<button class="btn ghost small activity-detail-btn" type="button" data-log-detail="${row.id}">Detail</button></td>
+              <td><div class="activity-description-cell"><span class="muted">${escapeHtml(row.description || '')}</span><button class="btn ghost small activity-detail-btn" type="button" data-log-detail="${row.id}">Detail</button></div></td>
             </tr>`).join('')}</tbody>
           </table>
           <div class="pagination">
@@ -1657,7 +1746,10 @@
     });
     if (!keluar) return;
     try { await api.post('/api/auth/logout'); } catch (error) { console.warn('Logout activity tidak tercatat:', error); }
+    // Preferensi bahasa bukan bagian dari sesi login; pastikan tetap tersimpan saat logout.
+    const selectedLanguage = i18n.lang;
     auth.clear();
+    try { localStorage.setItem('archievo-language', selectedLanguage); } catch { /* diamkan */ }
     location.href = 'index.html';
   });
 

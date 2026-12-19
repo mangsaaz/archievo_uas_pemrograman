@@ -1,8 +1,8 @@
 """Register, login, dan sesi JWT."""
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from ..db import insert, query_one
-from ..schemas import LoginIn, RegisterIn, TokenOut, UserOut
+from ..db import execute, insert, query_one
+from ..schemas import LanguageIn, LoginIn, RegisterIn, TokenOut, UserOut
 from ..security import create_access_token, current_user, hash_password, verify_password
 from ..services.helpers import log_activity, unique_slug
 
@@ -30,7 +30,7 @@ def register(data: RegisterIn):
          data.study_program, "Fakultas Sains dan Teknologi", data.generation),
     )
     user = query_one(
-        "select u.id,u.name,u.email,u.role,p.nim,p.slug from users u"
+        "select u.id,u.name,u.email,u.role,u.language,p.nim,p.slug from users u"
         " left join student_profiles p on p.user_id=u.id where u.id=?", (user_id,)
     )
     log_activity(user_id, "register", "Mahasiswa membuat akun.", "users", user_id)
@@ -47,7 +47,7 @@ def login(data: LoginIn):
         raise HTTPException(status_code=401, detail="Email atau password salah.",
                             headers={"WWW-Authenticate": "Bearer"})
     user = query_one(
-        "select u.id,u.name,u.email,u.role,p.nim,p.slug from users u"
+        "select u.id,u.name,u.email,u.role,u.language,p.nim,p.slug from users u"
         " left join student_profiles p on p.user_id=u.id where u.id=?",
         (user_record["id"],),
     )
@@ -58,6 +58,12 @@ def login(data: LoginIn):
 @router.get("/me")
 def me(user=Depends(current_user)):
     return user
+
+
+@router.patch("/language")
+def update_language(data: LanguageIn, user=Depends(current_user)):
+    execute("update users set language=?, updated_at=datetime('now') where id=?", (data.language, user["id"]))
+    return {"language": data.language}
 
 
 @router.post("/logout")
