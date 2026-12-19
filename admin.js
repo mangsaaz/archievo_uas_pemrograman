@@ -1053,10 +1053,10 @@
         <div class="panel-head">
           <div><h2>Laporan pengajuan</h2><p class="muted">Rekap prestasi, organisasi, pelatihan, dan seminar mahasiswa.</p></div>
         </div>
-        <div class="filters">
+        <div class="filters report-filters">
           <div class="search-wrap">
             <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
-            <input type="text" id="r-search" placeholder="Cari pengajuan…" aria-label="Cari prestasi" />
+            <input type="text" id="r-search" placeholder="Cari pengajuan..." aria-label="Cari prestasi" />
           </div>
           <select id="r-kind" aria-label="Jenis data"><option value="">Semua data</option><option value="achievement">Prestasi</option><option value="organization">Organisasi</option><option value="training">Pelatihan & Seminar</option></select>
           <select id="r-category" aria-label="Kategori prestasi" hidden><option value="">Semua kategori</option>${CATEGORIES.map((item) => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join('')}</select>
