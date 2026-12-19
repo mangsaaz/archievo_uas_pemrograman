@@ -539,6 +539,11 @@ main {
 
 .form-error[hidden] { display: none; }
 
+.form-error.form-success {
+  background: #e9f8f1;
+  color: var(--emerald-ink);
+}
+
 .role-select { margin-bottom: 20px; padding: 12px 13px 13px; border: 1px solid #e6edf0; border-radius: 9px; background: #f7fafb; }
 
 .role-options { display: flex; gap: 8px; }

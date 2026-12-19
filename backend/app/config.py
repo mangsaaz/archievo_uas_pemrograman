@@ -41,6 +41,13 @@ class Settings:
         self.jwt_algorithm = "HS256"
         self.access_token_minutes = int(_pick("ACCESS_TOKEN_MINUTES") or "720")
 
+        self.frontend_url = (_pick("FRONTEND_URL") or "http://localhost:5500").rstrip("/")
+        self.smtp_host = _pick("SMTP_HOST")
+        self.smtp_port = int(_pick("SMTP_PORT") or "587")
+        self.smtp_user = _pick("SMTP_USER")
+        self.smtp_password = _pick("SMTP_PASSWORD")
+        self.smtp_from = _pick("SMTP_FROM") or self.smtp_user
+
         # File upload disimpan sebagai BLOB di Turso; tidak ada direktori upload lokal.
         self.upload_dir = BASE_DIR / "uploads"
 

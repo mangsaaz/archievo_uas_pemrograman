@@ -2,9 +2,18 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from ..db import execute, insert, query_one
-from ..schemas import LanguageIn, LoginIn, RegisterIn, TokenOut, UserOut
+from ..schemas import (
+    ForgotPasswordIn,
+    LanguageIn,
+    LoginIn,
+    RegisterIn,
+    ResetPasswordIn,
+    TokenOut,
+    UserOut,
+)
 from ..security import create_access_token, current_user, hash_password, verify_password
 from ..services.helpers import log_activity, unique_slug
+from ..services.password_reset import consume_reset_token, create_reset_token, send_reset_email
 
 router = APIRouter(prefix="/api/auth", tags=["Autentikasi"])
 
@@ -53,6 +62,46 @@ def login(data: LoginIn):
     )
     log_activity(user["id"], "login", "Pengguna login.", "users", user["id"])
     return {"access_token": create_access_token(user), "user": user}
+
+
+@router.post("/forgot-password")
+def forgot_password(data: ForgotPasswordIn):
+    """Kirim link reset tanpa membocorkan apakah email terdaftar."""
+    generic_message = "Jika email terdaftar, link reset password telah dikirim. Cek inbox atau folder Spam."
+    user = query_one("select id,email from users where lower(email)=?", (data.email.lower().strip(),))
+    if not user:
+        return {"message": generic_message}
+
+    try:
+        token = create_reset_token(user["id"])
+        send_reset_email(user["email"], token)
+    except RuntimeError as exc:
+        # Jangan meninggalkan token yang tidak pernah terkirim.
+        execute("delete from password_reset_tokens where user_id = ? and used_at is null", (user["id"],))
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:  # SMTP/network errors should not expose provider details.
+        execute("delete from password_reset_tokens where user_id = ? and used_at is null", (user["id"],))
+        raise HTTPException(status_code=503, detail="Email reset password tidak dapat dikirim saat ini.") from exc
+
+    return {"message": generic_message}
+
+
+@router.post("/reset-password")
+def reset_password(data: ResetPasswordIn):
+    token_row = consume_reset_token(data.token)
+    if not token_row:
+        raise HTTPException(status_code=400, detail="Token reset tidak valid, kedaluwarsa, atau sudah digunakan.")
+
+    execute(
+        "update users set password=?, updated_at=datetime('now') where id=?",
+        (hash_password(data.password), token_row["user_id"]),
+    )
+    execute(
+        "delete from password_reset_tokens where user_id=? and id<>?",
+        (token_row["user_id"], token_row["id"]),
+    )
+    log_activity(token_row["user_id"], "reset_password", "Pengguna mengatur ulang password.", "users", token_row["user_id"])
+    return {"message": "Password berhasil diubah. Silakan masuk dengan password baru."}
 
 
 @router.get("/me")

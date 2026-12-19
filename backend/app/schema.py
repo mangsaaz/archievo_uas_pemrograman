@@ -170,6 +170,18 @@ STATEMENTS: list[str] = [
     "create index if not exists idx_profile_contacts_user on profile_contacts(user_id)",
     "create index if not exists idx_documents_achievement on achievement_documents(achievement_id)",
     """
+    create table if not exists password_reset_tokens (
+      id integer primary key autoincrement,
+      user_id integer not null references users(id) on delete cascade,
+      token_hash text not null unique,
+      expires_at text not null,
+      used_at text,
+      created_at text not null default (datetime('now'))
+    )
+    """,
+    "create index if not exists idx_password_reset_tokens_user on password_reset_tokens(user_id)",
+    "create index if not exists idx_password_reset_tokens_hash on password_reset_tokens(token_hash)",
+    """
     create table if not exists file_blobs (
       id integer primary key autoincrement,
       file_path text not null unique,
