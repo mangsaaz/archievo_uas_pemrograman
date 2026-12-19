@@ -6,6 +6,7 @@ dari SQL injection.
 """
 from __future__ import annotations
 
+import base64
 import json
 import urllib.error
 import urllib.request
@@ -21,6 +22,8 @@ class TursoError(RuntimeError):
 
 
 def _encode_value(value: Any) -> dict[str, Any]:
+    if isinstance(value, bytes):
+        return {"type": "blob", "base64": base64.b64encode(value).decode("ascii")}
     if value is None:
         return {"type": "null"}
     if isinstance(value, bool):
@@ -40,6 +43,10 @@ def _decode_value(cell: dict[str, Any]) -> Any:
         return int(cell["value"])
     if kind == "float":
         return float(cell["value"])
+    if kind == "blob":
+        encoded = cell.get("base64", cell.get("value", ""))
+        encoded += "=" * (-len(encoded) % 4)
+        return base64.b64decode(encoded)
     return cell.get("value")
 
 

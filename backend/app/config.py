@@ -41,10 +41,8 @@ class Settings:
         self.jwt_algorithm = "HS256"
         self.access_token_minutes = int(_pick("ACCESS_TOKEN_MINUTES") or "720")
 
+        # File upload disimpan sebagai BLOB di Turso; tidak ada direktori upload lokal.
         self.upload_dir = BASE_DIR / "uploads"
-        self.upload_dir.mkdir(parents=True, exist_ok=True)
-        for folder in ("profiles", "achievements", "organizations", "trainings"):
-            (self.upload_dir / folder).mkdir(parents=True, exist_ok=True)
 
         self.max_upload_bytes = 5 * 1024 * 1024
         self.allowed_mime = {

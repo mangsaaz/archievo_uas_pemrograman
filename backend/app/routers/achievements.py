@@ -7,7 +7,7 @@ from ..db import execute, insert, query_all, query_one
 from ..schemas import AchievementIn
 from ..security import current_user, owned_record, require_student
 from ..services.helpers import build_filters, log_activity, paginate, touch
-from ..services.uploads import delete_upload, resolve_path, save_upload
+from ..services.uploads import delete_upload, get_upload, save_upload
 
 router = APIRouter(prefix="/api/achievements", tags=["Prestasi"])
 
@@ -147,12 +147,12 @@ def download_document(document_id: int, user=Depends(current_user)):
     if not doc:
         raise HTTPException(status_code=404, detail="Dokumen tidak ditemukan.")
     owned_record("achievements", doc["achievement_id"], user)
-    path = resolve_path(doc["file_path"])
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="File tidak ada di server.")
+    blob = get_upload(doc["file_path"])
+    if not blob:
+        raise HTTPException(status_code=404, detail="File tidak ada di database Turso.")
     return {
-        "file_name": doc["file_name"],
-        "file_type": doc["file_type"],
+        "file_name": blob["file_name"],
+        "file_type": blob["file_type"],
         "stored_name": doc["file_path"].split("/", 1)[1],
-        "path": str(path),
+        "path": doc["file_path"],
     }

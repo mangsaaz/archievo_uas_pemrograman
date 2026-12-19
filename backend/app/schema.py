@@ -168,6 +168,18 @@ STATEMENTS: list[str] = [
     "create index if not exists idx_notifications_user on notifications(user_id, is_read)",
     "create index if not exists idx_profile_contacts_user on profile_contacts(user_id)",
     "create index if not exists idx_documents_achievement on achievement_documents(achievement_id)",
+    """
+    create table if not exists file_blobs (
+      id integer primary key autoincrement,
+      file_path text not null unique,
+      file_name text not null,
+      file_type text not null,
+      file_size integer not null default 0,
+      data blob not null,
+      created_at text not null default (datetime('now'))
+    )
+    """, 
+    "create index if not exists idx_file_blobs_path on file_blobs(file_path)",
     "create index if not exists idx_admin_favorites_admin on admin_favorites(admin_id)",
 ]
 

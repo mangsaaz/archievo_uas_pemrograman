@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 
 from ..config import settings
 from ..db import query_one
 from ..security import current_user
-from ..services.uploads import resolve_path
+from ..services.uploads import get_upload
 
 router = APIRouter(prefix="/api/files", tags=["Berkas Privat"])
 
@@ -40,10 +40,14 @@ def private_file(folder: str, filename: str, user=Depends(current_user)):
     if not allowed:
         raise HTTPException(status_code=403, detail="Anda tidak berhak mengakses file ini.")
 
-    path = resolve_path(relative)
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="File tidak ada di server.")
-    return FileResponse(path)
+    blob = get_upload(relative)
+    if not blob:
+        raise HTTPException(status_code=404, detail="File tidak ada di database Turso.")
+    return Response(
+        content=blob["data"],
+        media_type=blob["file_type"],
+        headers={"Content-Disposition": f'inline; filename="{blob["file_name"]}"'},
+    )
 
 
 @router.get("/admin/{kind}/{record_id}")

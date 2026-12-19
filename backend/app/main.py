@@ -6,19 +6,21 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from .config import settings
 from .db import TursoError, ping
 from .routers import achievements, admin, auth, notifications, organizations, files, public, reports, students, trainings
 from .schema import create_schema
+from .services.uploads import get_upload, migrate_local_uploads
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
         create_schema()
-        print(f"[db] Turso OK, SQLite versi {ping()}")
+        migrated = migrate_local_uploads()
+        print(f"[db] Turso OK, SQLite versi {ping()} — {migrated} file lokal dimigrasikan ke BLOB")
     except TursoError as exc:  # pragma: no cover - butuh kredensial
         print(f"[db] GAGAL menyiapkan skema: {exc}")
     yield
@@ -64,10 +66,14 @@ def serve_upload(folder: str, filename: str):
     # Dokumen bukti (achievements/organizations/trainings) hanya lewat /api/files dengan token.
     if folder not in {"profiles"}:
         return JSONResponse(status_code=403, content={"detail": "Gunakan endpoint berautentikasi."})
-    path = settings.upload_dir / folder / filename
-    if not path.is_file():
-        return JSONResponse(status_code=404, content={"detail": "Berkas tidak ditemukan."})
-    return FileResponse(path)
+    blob = get_upload(f"{folder}/{filename}")
+    if not blob:
+        return JSONResponse(status_code=404, content={"detail": "Berkas tidak ditemukan di database Turso."})
+    return Response(
+        content=blob["data"],
+        media_type=blob["file_type"],
+        headers={"Content-Disposition": f'inline; filename="{blob["file_name"]}"'},
+    )
 
 @app.get("/api/health", tags=["Sistem"])
 def health():
