@@ -91,6 +91,73 @@ def update_profile(data: ProfileUpdate, user=Depends(require_student)):
     return _serialize(updated)
 
 
+def _owned_contact(contact_id: int, user_id: int) -> dict:
+    """Ambil satu kontak milik user; 404 jika tidak ada atau bukan miliknya."""
+    row = query_one(
+        "select * from profile_contacts where id = ? and user_id = ?",
+        (contact_id, user_id),
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Kontak tidak ditemukan.")
+    return row
+
+
+@router.post("/contacts", status_code=201)
+def create_contact(data: ContactIn, user=Depends(require_student)):
+    profile = _profile(user["id"])
+    migrate_legacy_contacts(user["id"], profile)
+    last = query_one(
+        "select coalesce(max(sort_order), -1) as last from profile_contacts where user_id = ?",
+        (user["id"],),
+    )
+    sort_order = int((last or {}).get("last") or 0) + 1
+    contact_id = insert(
+        "insert into profile_contacts (user_id, platform, label, value, sort_order)"
+        " values (?, ?, ?, ?, ?)",
+        (user["id"], data.platform, data.label, data.value, sort_order),
+    )
+    created = _owned_contact(contact_id, user["id"])
+    log_activity(
+        user["id"], "create", f"Menambahkan kontak {data.platform}.",
+        "profile_contacts", contact_id, after_data=serialize_contact(created),
+    )
+    return serialize_contact(created)
+
+
+@router.put("/contacts/{contact_id}")
+def update_contact(contact_id: int, data: ContactUpdate, user=Depends(require_student)):
+    current = _owned_contact(contact_id, user["id"])
+    payload = data.model_dump(exclude_unset=True)
+    if not payload:
+        raise HTTPException(status_code=422, detail="Tidak ada data yang diubah.")
+    columns = [f"{key} = ?" for key in payload]
+    execute(
+        f"update profile_contacts set {', '.join(columns)}, updated_at = datetime('now')"
+        " where id = ? and user_id = ?",
+        [*payload.values(), contact_id, user["id"]],
+    )
+    updated = _owned_contact(contact_id, user["id"])
+    log_activity(
+        user["id"], "update", "Memperbarui kontak.", "profile_contacts", contact_id,
+        before_data=serialize_contact(current), after_data=serialize_contact(updated),
+    )
+    return serialize_contact(updated)
+
+
+@router.delete("/contacts/{contact_id}")
+def delete_contact(contact_id: int, user=Depends(require_student)):
+    current = _owned_contact(contact_id, user["id"])
+    execute(
+        "delete from profile_contacts where id = ? and user_id = ?",
+        (contact_id, user["id"]),
+    )
+    log_activity(
+        user["id"], "delete", "Menghapus kontak.", "profile_contacts", contact_id,
+        before_data=serialize_contact(current),
+    )
+    return {"message": "Kontak dihapus."}
+
+
 @router.post("/photo")
 def upload_photo(file: UploadFile = File(...), user=Depends(require_student)):
     if (file.content_type or "").lower() not in {"image/jpeg", "image/png"}:

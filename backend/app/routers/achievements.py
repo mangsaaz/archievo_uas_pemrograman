@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from ..db import execute, insert, query_all, query_one
 from ..schemas import AchievementIn
 from ..security import current_user, owned_record, require_student
+from ..services.documentation import delete_documentation
 from ..services.helpers import build_filters, log_activity, paginate, touch
 from ..services.uploads import delete_upload, get_upload, save_upload
 
@@ -101,6 +102,7 @@ def delete_achievement(achievement_id: int, user=Depends(current_user)):
         "select file_path from achievement_documents where achievement_id = ?", (achievement_id,)
     ):
         delete_upload(doc["file_path"])
+    delete_documentation("achievement", achievement_id)
     execute("delete from achievements where id = ?", (achievement_id,))
     log_activity(user["id"], "delete", f"Menghapus prestasi #{achievement_id}", "achievements", achievement_id,
                  before_data=row, after_data=None, changed_fields=["record"])

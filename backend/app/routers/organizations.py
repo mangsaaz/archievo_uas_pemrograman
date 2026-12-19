@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from ..db import execute, insert, query_one
 from ..schemas import OrganizationIn
 from ..security import current_user, owned_record, require_student
+from ..services.documentation import delete_documentation
 from ..services.helpers import build_filters, log_activity, paginate
 from ..services.uploads import delete_upload, save_upload
 
@@ -72,6 +73,7 @@ def update_organization(org_id: int, data: OrganizationIn, user=Depends(require_
 def delete_organization(org_id: int, user=Depends(current_user)):
     row = owned_record("organizations", org_id, user)
     delete_upload(row.get("document_file"))
+    delete_documentation("organization", org_id)
     execute("delete from organizations where id = ?", (org_id,))
     log_activity(user["id"], "delete", f"Menghapus organisasi #{org_id}", "organizations", org_id)
     return None

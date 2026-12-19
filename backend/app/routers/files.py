@@ -38,6 +38,11 @@ def private_file(folder: str, filename: str, user=Depends(current_user)):
         allowed = bool(row and (user["role"] == "admin" or row["user_id"] == user["id"] or relative == row["photo"]))
 
     if not allowed:
+        # Dokumentasi tambahan menyimpan banyak berkas per pengajuan.
+        doc = query_one("select user_id from documentation_files where file_path=?", (relative,))
+        allowed = bool(doc and (user["role"] == "admin" or doc["user_id"] == user["id"]))
+
+    if not allowed:
         raise HTTPException(status_code=403, detail="Anda tidak berhak mengakses file ini.")
 
     blob = get_upload(relative)

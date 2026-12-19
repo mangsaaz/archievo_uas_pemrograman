@@ -7,12 +7,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="dashboard.css?v=admin-ui-confirm1" />
+  <link rel="stylesheet" href="dashboard.css?v=portfolio4" />
   <style>
     .settings-stack{display:grid;gap:20px}.settings-panel{padding:clamp(20px,3vw,30px)}
     .settings-heading{display:flex;align-items:center;gap:14px;margin-bottom:22px}.settings-heading h2{margin:0 0 5px}.settings-heading p{margin:0}
     .settings-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:var(--emerald-soft);color:var(--navy)}.settings-icon .ico{width:22px;height:22px}
-    .language-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.language-option{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}.language-option:hover{transform:translateY(-1px);border-color:var(--emerald)}.language-option.active{border-color:var(--emerald);background:#effcf6;box-shadow:0 0 0 2px #10b98120}.language-code{width:38px;height:32px;display:grid;place-items:center;border-radius:9px;background:#edf2f7;font-weight:800;color:var(--navy)}.language-option.active .language-code{background:var(--emerald);color:#fff}.language-check{margin-left:auto;color:var(--emerald-ink);font-weight:800;opacity:0}.language-option.active .language-check{opacity:1}@media(max-width:640px){.language-choice{grid-template-columns:1fr}}
+    .language-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.language-option{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:inherit;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}.language-option:hover{transform:translateY(-1px);border-color:var(--emerald)}.language-option.active{border-color:var(--emerald);background:#fff8de;box-shadow:0 0 0 2px #f4bf0020}.language-code{width:38px;height:32px;display:grid;place-items:center;border-radius:9px;background:#edf2f7;font-weight:800;color:var(--navy)}.language-option.active .language-code{background:var(--emerald);color:var(--navy)}.language-check{margin-left:auto;color:var(--emerald-ink);font-weight:800;opacity:0}.language-option.active .language-check{opacity:1}@media(max-width:640px){.language-choice{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -36,6 +36,7 @@
   <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.5-2.5a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.5 2.5a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="m8 11 4 3 4-3"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5"/><path d="m8 8.5 4-3.5 4 3.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5z"/><circle cx="12" cy="12" r="2.2"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5"/><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13 6 18 11"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 4h4l1 3H9zM7 7l1 13h8l1-13M10 11v5M14 11v5"/></symbol>
@@ -77,8 +78,8 @@
   </main>
 </div>
 
-<script src="api-client.js?v=confirm1"></script>
-<script src="i18n.js?v=language-db1"></script>
-<script src="admin.js?v=language-db1"></script>
+<script src="api-client.js?v=file-drop1"></script>
+<script src="i18n.js?v=file-drop1"></script>
+<script src="admin.js?v=file-drop1"></script>
 </body>
 </html>

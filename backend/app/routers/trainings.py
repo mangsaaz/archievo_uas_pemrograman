@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile
 from ..db import execute, insert, query_one
 from ..schemas import TrainingIn
 from ..security import current_user, owned_record, require_student
+from ..services.documentation import delete_documentation
 from ..services.helpers import build_filters, log_activity, paginate
 from ..services.uploads import delete_upload, save_upload
 
@@ -75,6 +76,7 @@ def update_training(training_id: int, data: TrainingIn, user=Depends(require_stu
 def delete_training(training_id: int, user=Depends(current_user)):
     row = owned_record("trainings", training_id, user)
     delete_upload(row.get("certificate_file"))
+    delete_documentation("training", training_id)
     execute("delete from trainings where id = ?", (training_id,))
     log_activity(user["id"], "delete", f"Menghapus pelatihan #{training_id}", "trainings", training_id)
     return None

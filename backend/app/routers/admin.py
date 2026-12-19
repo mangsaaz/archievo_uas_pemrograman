@@ -6,7 +6,9 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from ..db import execute, query_all, query_one
 from ..schemas import VerificationIn
 from ..security import require_admin
+from ..services.documentation import delete_documentation
 from ..services.helpers import log_activity, notify, paginate
+from ..services.uploads import delete_upload
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"])
 TABLES = {"achievements", "organizations", "trainings"}
@@ -172,7 +174,10 @@ def admin_delete_submission(kind: str, record_id: int, admin=Depends(require_adm
     if not row:
         raise HTTPException(status_code=404, detail="Pengajuan tidak ditemukan.")
     if table == "achievements":
+        for doc in query_all("select file_path from achievement_documents where achievement_id=?", (record_id,)):
+            delete_upload(doc["file_path"])
         execute("delete from achievement_documents where achievement_id=?", (record_id,))
+    delete_documentation(kind, record_id)
     execute(f"delete from {table} where id=?", (record_id,))
     log_activity(admin["id"], "admin_delete", f"Menghapus {kind} #{record_id}", table, record_id,
                  before_data=row, after_data=None, changed_fields=["record"])
@@ -428,7 +433,7 @@ def activity_logs(
     selected_feature = feature or table_name
     # Hanya fitur yang benar-benar memiliki pencatatan tahap awal.
     if selected_feature:
-        if selected_feature not in {"users", "student_profiles", "profile_contacts", "achievements", "organizations", "trainings", "admin_favorites", "reports"}:
+        if selected_feature not in {"users", "student_profiles", "profile_contacts", "achievements", "organizations", "trainings", "admin_favorites", "portfolio_favorites", "reports"}:
             return {"items": [], "meta": {"page": page, "per_page": per_page, "total": 0, "pages": 0, "has_prev": False, "has_next": False}}
         conditions.append("l.table_name = ?")
         params.append(selected_feature)

@@ -161,7 +161,18 @@ STATEMENTS: list[str] = [
       created_at text not null default (datetime('now')),
       unique(admin_id, student_id)
     )
-    """, 
+    """,
+    """
+    create table if not exists portfolio_favorites (
+      id integer primary key autoincrement,
+      user_id integer not null references users(id) on delete cascade,
+      target_user_id integer not null references users(id) on delete cascade,
+      created_at text not null default (datetime('now')),
+      unique(user_id, target_user_id)
+    )
+    """,
+    "create index if not exists idx_portfolio_favorites_user on portfolio_favorites(user_id)",
+    "create index if not exists idx_portfolio_favorites_target on portfolio_favorites(target_user_id)",
     "create index if not exists idx_achievements_user on achievements(user_id)",
     "create index if not exists idx_achievements_status on achievements(verification_status)",
     "create index if not exists idx_organizations_user on organizations(user_id)",
@@ -181,6 +192,21 @@ STATEMENTS: list[str] = [
     """,
     "create index if not exists idx_password_reset_tokens_user on password_reset_tokens(user_id)",
     "create index if not exists idx_password_reset_tokens_hash on password_reset_tokens(token_hash)",
+    """
+    create table if not exists documentation_files (
+      id integer primary key autoincrement,
+      kind text not null check (kind in ('achievement','organization','training')),
+      record_id integer not null,
+      user_id integer not null references users(id) on delete cascade,
+      file_name text not null,
+      file_path text not null,
+      file_type text not null,
+      file_size integer not null default 0,
+      created_at text not null default (datetime('now'))
+    )
+    """,
+    "create index if not exists idx_documentation_files_record on documentation_files(kind, record_id)",
+    "create index if not exists idx_documentation_files_path on documentation_files(file_path)",
     """
     create table if not exists file_blobs (
       id integer primary key autoincrement,

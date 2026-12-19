@@ -11,6 +11,7 @@ from openpyxl import Workbook
 from ..db import execute, insert, query_all, query_one
 from ..schemas import AdminAchievementIn, AdminOrganizationIn, AdminTrainingIn
 from ..security import require_admin
+from ..services.documentation import delete_documentation
 from ..services.helpers import log_activity, notify, paginate
 from ..services.uploads import delete_upload
 
@@ -340,6 +341,7 @@ def update_organization(record_id: int, data: AdminOrganizationIn, admin=Depends
 def delete_organization(record_id: int, admin=Depends(require_admin)):
     if not query_one("select id from organizations where id=?", (record_id,)):
         raise HTTPException(status_code=404, detail="Organisasi tidak ditemukan.")
+    delete_documentation("organization", record_id)
     execute("delete from organizations where id=?", (record_id,))
     log_activity(admin["id"], "admin_delete", f"Menghapus organisasi #{record_id}", "organizations", record_id)
 
@@ -369,6 +371,7 @@ def update_training(record_id: int, data: AdminTrainingIn, admin=Depends(require
 def delete_training(record_id: int, admin=Depends(require_admin)):
     if not query_one("select id from trainings where id=?", (record_id,)):
         raise HTTPException(status_code=404, detail="Pelatihan tidak ditemukan.")
+    delete_documentation("training", record_id)
     execute("delete from trainings where id=?", (record_id,))
     log_activity(admin["id"], "admin_delete", f"Menghapus pelatihan #{record_id}", "trainings", record_id)
 
@@ -381,6 +384,7 @@ def delete_achievement(achievement_id: int, admin=Depends(require_admin)):
         "select file_path from achievement_documents where achievement_id=?", (achievement_id,)
     ):
         delete_upload(doc["file_path"])
+    delete_documentation("achievement", achievement_id)
     execute("delete from achievements where id=?", (achievement_id,))
     log_activity(admin["id"], "admin_delete", f"Menghapus prestasi #{achievement_id}", "achievements", achievement_id)
     return None

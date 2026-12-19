@@ -1,7 +1,7 @@
 /* Dashboard mahasiswa: dashboard, profil, prestasi, organisasi, pelatihan, portofolio, notifikasi. */
 (function () {
   'use strict';
-  const { api, auth, guard, statusBadge, statusLabel, formatDate, escapeHtml, toast, confirmAction } = window.Archievo;
+  const { api, auth, guard, statusBadge, statusLabel, formatDate, escapeHtml, toast, confirmAction, fileFieldHtml, bindFileField, documentationFieldHtml, bindDocumentationField } = window.Archievo;
   const i18n = window.ArchievoI18n;
   const t = i18n.t;
 
@@ -21,6 +21,7 @@
     dashboard: 'title.dashboard', profil: 'title.profil', prestasi: 'title.prestasi',
     organisasi: 'title.organisasi', pelatihan: 'title.pelatihan',
     portofolio: 'title.portofolio', notifikasi: 'title.notifikasi', pengaturan: 'title.pengaturan',
+    'portofolio-publik': 'title.portfolioPublic', 'portofolio-favorit': 'title.portfolioFavorite',
   };
   let currentView = 'dashboard';
 
@@ -92,6 +93,33 @@
       const label = i18n.lang === 'en' ? (CATEGORY_LABELS[item] || LEVEL_LABELS[item] || item) : item;
       return `<option value="${escapeHtml(item)}"${item === selected ? ' selected' : ''}>${escapeHtml(label)}</option>`;
     }).join('');
+
+  /* Teks kolom unggah bukti (dropzone) untuk form pengajuan. */
+  const fileFieldText = () => ({
+    placeholder: t('form.filePlaceholder'),
+    hint: t('form.fileHint'),
+    clear: t('form.fileClear'),
+    remove: t('common.delete'),
+    count: (n) => t('form.filesChosen', { n }),
+    typeError: t('form.proofTypeError'),
+    sizeError: t('form.docSizeError'),
+  });
+
+  /* Teks field dokumentasi tambahan (banyak berkas) untuk form pengajuan. */
+  const docText = () => ({
+    title: t('form.documentation'),
+    hint: t('form.documentationHint'),
+    add: t('form.addDocumentation'),
+    pending: t('form.docPending'),
+    remove: t('common.delete'),
+    confirmDelete: t('form.docDeleteConfirm'),
+    deleted: t('form.documentationDeleted'),
+    typeError: t('form.docTypeError'),
+    sizeError: t('form.docSizeError'),
+    uploadFail: t('form.docUploadFail'),
+    saved: t('form.docSaved'),
+    openFail: t('common.fileOpenFail'),
+  });
 
   function openModal(html) {
     closeModal();
@@ -175,6 +203,7 @@
     greeting.classList.remove('greeting-identity');
     quickActions.innerHTML = '';
     document.querySelectorAll('#side-nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
+    syncPortfolioGroup(view);
     positionNavIndicator(true);
     host.innerHTML = `<div class="panel empty">${t('common.loading')}</div>`;
     routes[view]().catch((error) => {
@@ -204,7 +233,7 @@
       </span>
       <span class="identity-status"><i aria-hidden="true"></i>${t('dash.studentAccount')}</span>`;
     quickActions.innerHTML = `
-      <button class="btn ghost" data-go="portofolio" type="button"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> ${t('dash.viewPortfolio')}</button>
+      <button class="btn ghost" data-go="portofolio" type="button"><svg class="ico" aria-hidden="true"><use href="#i-briefcase"/></svg> ${t('dash.viewPortfolio')}</button>
       <button class="btn" data-add="prestasi" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> ${t('dash.quickAchievement')}</button>
       <button class="btn" data-add="organisasi" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> ${t('dash.quickOrganization')}</button>
       <button class="btn" data-add="pelatihan" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> ${t('dash.quickTraining')}</button>`;
@@ -749,13 +778,13 @@
         <div class="field"><label class="field-label">${t('form.rank')}</label><input name="rank" value="${value('rank')}" /></div>
         <div class="field"><label class="field-label">${t('form.location')}</label><input name="location" value="${value('location')}" /></div>
         <div class="field full"><label class="field-label">${t('form.description')}</label><textarea name="description">${value('description')}</textarea></div>
-        <div class="field full"><label class="field-label">${t('form.uploadProof')}</label>
-          <input type="file" id="ach-file" accept="application/pdf,image/png,image/jpeg" multiple /></div>
+        ${fileFieldHtml({ label: t('form.proofLabel'), hint: t('form.fileHint'), multiple: true, text: fileFieldText() })}
         ${item && (item.documents || []).length ? `<div class="field full"><span class="field-label">${t('form.attachedProof')}</span>
           <ul class="file-list">${item.documents.map((doc) => `<li>
             <button class="file-link" type="button" data-doc="${doc.id}">${escapeHtml(doc.file_name)}</button>
             <span class="muted">${Math.round((doc.file_size || 0) / 1024)} KB</span>
             <button class="btn danger small" type="button" data-del-doc="${doc.id}">${t('common.delete')}</button></li>`).join('')}</ul></div>` : ''}
+        ${documentationFieldHtml({ text: docText() })}
         <div class="modal-actions full">
           <button class="btn ghost" type="button" data-cancel>${t('common.cancel')}</button>
           <button class="btn" type="submit">${t('common.save')}</button>
@@ -764,6 +793,8 @@
 
     modal.querySelector('[data-cancel]').addEventListener('click', closeModal);
     bindAttachments(modal);
+    const proofField = bindFileField(modal, { multiple: true, text: fileFieldText() });
+    const documentation = bindDocumentationField(modal, { kind: 'achievement', recordId: item?.id || null, text: docText() });
     modal.querySelectorAll('[data-del-doc]').forEach((btn) => btn.addEventListener('click', async () => {
       if (!(await confirmAction(t('form.deleteDocConfirm')))) return;
       btn.disabled = true;
@@ -787,11 +818,13 @@
         const saved = item
           ? await api.put(`/api/achievements/${item.id}`, payload)
           : await api.post('/api/achievements', payload);
-        const files = document.getElementById('ach-file').files;
+        const files = proofField.files();
         for (const file of files) {
           await api.upload(`/api/achievements/${saved.id}/documents?document_type=certificate`, file);
         }
+        const docs = await documentation.upload(saved.id);
         toast(files.length ? t('form.savedAchievementFiles', { n: files.length }) : t('form.savedAchievement'), 'success');
+        if (docs.ok) toast(t('form.docSaved'), 'success');
         closeModal(); done();
       } catch (error) { toast(error.message, 'error'); }
     });
@@ -830,10 +863,11 @@
         <div class="field"><label class="field-label">${t('form.startDate')}</label><input name="start_date" type="date" value="${value('start_date')}" /></div>
         <div class="field"><label class="field-label">${t('form.endDate')}</label><input name="end_date" type="date" value="${value('end_date')}" /></div>
         <div class="field full"><label class="field-label">${t('form.orgDescription')}</label><textarea name="description">${value('description')}</textarea></div>
-        <div class="field full"><label class="field-label">${t('form.orgFile')}</label><input type="file" id="org-file" accept="application/pdf,image/png,image/jpeg" /></div>
+        ${fileFieldHtml({ label: t('form.orgFileLabel'), hint: t('form.fileHint'), text: fileFieldText() })}
         ${item?.document_file ? `<div class="field full"><span class="field-label">${t('form.attachedDocument')}</span>
           <div><button class="file-link" type="button" data-file-url="${escapeHtml(item.document_file)}">${escapeHtml(fileName(item.document_file))}</button>
           <span class="muted">${t('form.replaceHint')}</span></div></div>` : ''}
+        ${documentationFieldHtml({ text: docText() })}
         <div class="modal-actions full">
           <button class="btn ghost" type="button" data-cancel>${t('common.cancel')}</button>
           <button class="btn" type="submit">${t('common.save')}</button>
@@ -842,6 +876,8 @@
 
     modal.querySelector('[data-cancel]').addEventListener('click', closeModal);
     bindAttachments(modal);
+    const proofField = bindFileField(modal, { text: fileFieldText() });
+    const documentation = bindDocumentationField(modal, { kind: 'organization', recordId: item?.id || null, text: docText() });
     modal.querySelector('#org-form').addEventListener('submit', async (event) => {
       event.preventDefault();
       const data = new FormData(event.target);
@@ -853,9 +889,11 @@
       try {
         const saved = item ? await api.put(`/api/organizations/${item.id}`, payload)
                            : await api.post('/api/organizations', payload);
-        const file = document.getElementById('org-file').files[0];
+        const file = proofField.file();
         if (file) await api.upload(`/api/organizations/${saved.id}/document`, file);
+        const docs = await documentation.upload(saved.id);
         toast(file ? t('form.savedOrganizationFile', { name: file.name }) : t('form.savedOrganization'), 'success');
+        if (docs.ok) toast(t('form.docSaved'), 'success');
         closeModal(); done();
       } catch (error) { toast(error.message, 'error'); }
     });
@@ -894,10 +932,11 @@
         <div class="field"><label class="field-label">${t('form.date')}</label><input name="event_date" type="date" value="${value('event_date')}" /></div>
         <div class="field"><label class="field-label">${t('form.duration')}</label><input name="duration" value="${value('duration')}" placeholder="${t('form.durationPlaceholder')}" /></div>
         <div class="field full"><label class="field-label">${t('form.description')}</label><textarea name="description">${value('description')}</textarea></div>
-        <div class="field full"><label class="field-label">${t('form.certificate')}</label><input type="file" id="trn-file" accept="application/pdf,image/png,image/jpeg" /></div>
+        ${fileFieldHtml({ label: t('form.certificateLabel'), hint: t('form.fileHint'), text: fileFieldText() })}
         ${item?.certificate_file ? `<div class="field full"><span class="field-label">${t('form.attachedCertificate')}</span>
           <div><button class="file-link" type="button" data-file-url="${escapeHtml(item.certificate_file)}">${escapeHtml(fileName(item.certificate_file))}</button>
           <span class="muted">${t('form.replaceHint')}</span></div></div>` : ''}
+        ${documentationFieldHtml({ text: docText() })}
         <div class="modal-actions full">
           <button class="btn ghost" type="button" data-cancel>${t('common.cancel')}</button>
           <button class="btn" type="submit">${t('common.save')}</button>
@@ -906,6 +945,8 @@
 
     modal.querySelector('[data-cancel]').addEventListener('click', closeModal);
     bindAttachments(modal);
+    const proofField = bindFileField(modal, { text: fileFieldText() });
+    const documentation = bindDocumentationField(modal, { kind: 'training', recordId: item?.id || null, text: docText() });
     modal.querySelector('#trn-form').addEventListener('submit', async (event) => {
       event.preventDefault();
       const data = new FormData(event.target);
@@ -917,9 +958,11 @@
       try {
         const saved = item ? await api.put(`/api/trainings/${item.id}`, payload)
                            : await api.post('/api/trainings', payload);
-        const file = document.getElementById('trn-file').files[0];
+        const file = proofField.file();
         if (file) await api.upload(`/api/trainings/${saved.id}/certificate`, file);
+        const docs = await documentation.upload(saved.id);
         toast(file ? t('form.savedTrainingFile', { name: file.name }) : t('form.savedTraining'), 'success');
+        if (docs.ok) toast(t('form.docSaved'), 'success');
         closeModal(); done();
       } catch (error) { toast(error.message, 'error'); }
     });
@@ -998,6 +1041,118 @@
   };
 
   /* ---------- PORTOFOLIO ---------- */
+  const portfolioPhoto = (photo) => (photo ? `${api.baseUrl}/uploads/${photo}` : '');
+
+  function portfolioCard(item) {
+    const photo = portfolioPhoto(item.photo);
+    const initial = (item.full_name || '?').trim().charAt(0).toUpperCase();
+    const favorite = Boolean(item.is_favorite);
+    const favoriteLabel = favorite ? t('pf.unfavorite') : t('pf.favorite');
+    return `<article class="pf-card">
+      <div class="pf-card-head">
+        <span class="pf-avatar">${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" />` : escapeHtml(initial)}</span>
+        <div class="pf-identity">
+          <b>${escapeHtml(item.full_name)}</b>
+          <span class="muted">${escapeHtml(item.nim || '—')}${item.study_program ? ` · ${escapeHtml(item.study_program)}` : ''}</span>
+        </div>
+        <button class="pf-star${favorite ? ' is-on' : ''}" type="button" data-favorite="${item.user_id}" aria-pressed="${favorite}" aria-label="${escapeHtml(favoriteLabel)}" title="${escapeHtml(favoriteLabel)}">
+          <svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>
+        </button>
+      </div>
+      ${item.bio ? `<p class="pf-bio">${escapeHtml(item.bio)}</p>` : ''}
+      <div class="pf-card-meta">
+        <span class="badge badge-verified">${t('pf.achievementCount', { n: Number(item.verified_achievements) || 0 })}</span>
+      </div>
+      <div class="pf-card-actions">
+        <button class="btn small" type="button" data-open-portfolio="${escapeHtml(item.slug)}">${t('pf.open')} <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+    </article>`;
+  }
+
+  function bindPortfolioCards(root, mode, reload) {
+    root.querySelectorAll('[data-open-portfolio]').forEach((btn) => {
+      btn.addEventListener('click', () => window.open(portfolioPreviewUrl(btn.dataset.openPortfolio), '_blank', 'noopener'));
+    });
+    root.querySelectorAll('[data-favorite]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const wasFavorite = btn.classList.contains('is-on');
+        btn.disabled = true;
+        try {
+          if (wasFavorite) await api.del(`/api/student-portfolio/favorites/${btn.dataset.favorite}`);
+          else await api.post(`/api/student-portfolio/favorites/${btn.dataset.favorite}`);
+          const nowFavorite = !wasFavorite;
+          btn.classList.toggle('is-on', nowFavorite);
+          btn.setAttribute('aria-pressed', String(nowFavorite));
+          const label = nowFavorite ? t('pf.unfavorite') : t('pf.favorite');
+          btn.setAttribute('aria-label', label);
+          btn.title = label;
+          toast(t(nowFavorite ? 'pf.favoriteAdded' : 'pf.favoriteRemoved'), 'success');
+          if (mode === 'favorites' && !nowFavorite) reload();
+        } catch (error) {
+          toast(error.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  function portfolioBrowser(mode) {
+    return async () => {
+      const isFavorites = mode === 'favorites';
+      const state = { page: 1, search: '' };
+      greeting.textContent = t(isFavorites ? 'pf.favoriteSubtitle' : 'pf.publicSubtitle');
+      host.innerHTML = `
+        <section class="panel accent">
+          <div class="panel-head">
+            <div><h2>${t(isFavorites ? 'pf.favoriteTitle' : 'pf.publicTitle')}</h2><p class="muted">${t(isFavorites ? 'pf.favoriteSubtitle' : 'pf.publicSubtitle')}</p></div>
+          </div>
+          ${isFavorites ? '' : `<div class="filters portfolio-filters">
+            <div class="search-wrap">
+              <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+              <input type="text" id="pf-search" placeholder="${t('pf.search')}" aria-label="${t('pf.search')}" />
+            </div>
+          </div>`}
+          <div id="pf-grid"></div>
+        </section>`;
+
+      const grid = document.getElementById('pf-grid');
+
+      async function load() {
+        grid.innerHTML = `<div class="empty">${t('common.loading')}</div>`;
+        const params = new URLSearchParams({ page: state.page, per_page: 9 });
+        if (!isFavorites && state.search) params.set('search', state.search);
+        const endpoint = isFavorites ? '/api/student-portfolio/favorites' : '/api/student-portfolio';
+        try {
+          const data = await api.get(`${endpoint}?${params}`);
+          if (!data.items.length) {
+            grid.innerHTML = `<div class="empty">${t(isFavorites ? 'pf.favoriteEmpty' : 'pf.publicEmpty')}</div>`;
+            return;
+          }
+          grid.innerHTML = `<div class="pf-grid">${data.items.map(portfolioCard).join('')}</div>${pagination(data.meta)}`;
+          bindPagination(grid, data.meta, (page) => { state.page = page; load(); });
+          bindPortfolioCards(grid, mode, load);
+        } catch (error) {
+          grid.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+        }
+      }
+
+      if (!isFavorites) {
+        const searchInput = document.getElementById('pf-search');
+        searchInput.addEventListener('input', () => {
+          state.search = searchInput.value.trim();
+          state.page = 1;
+          clearTimeout(load._t);
+          load._t = setTimeout(load, 300);
+        });
+      }
+      load();
+    };
+  }
+
+  routes['portofolio-publik'] = portfolioBrowser('public');
+  routes['portofolio-favorit'] = portfolioBrowser('favorites');
+
   routes.portofolio = async () => {
     const profile = await api.get('/api/profile');
     greeting.textContent = t('pf.subtitle');
@@ -1082,7 +1237,8 @@
     try { return localStorage.getItem(SIDEBAR_KEY) === '1'; } catch { return false; }
   }
 
-  const navLinks = [...document.querySelectorAll('#side-nav a')];
+  // Termasuk tombol induk grup Portofolio agar tooltip rail tetap bekerja.
+  const navLinks = [...document.querySelectorAll('#side-nav a, #side-nav .nav-parent')];
 
   /* ---------- Indikator highlight geser di sidebar ---------- */
   const sideNav = document.getElementById('side-nav');
@@ -1103,8 +1259,22 @@
     if (!sideNav) return;
     const indicator = ensureNavIndicator();
     if (!indicator) return;
-    const active = sideNav.querySelector('a.active');
+    let active = sideNav.querySelector('a.active');
     if (!active) { indicator.classList.remove('is-ready'); return; }
+    // Di rail sidebar atau saat cabang portofolio ditutup, highlight pakai tombol induknya.
+    const group = active.closest('.nav-group');
+    const groupCollapsed = Boolean(group && !group.classList.contains('is-open'));
+    let onParent = false;
+    if (!active.offsetWidth || groupCollapsed) {
+      const parent = group?.querySelector('.nav-parent');
+      if (parent && parent.offsetWidth) { active = parent; onParent = true; }
+    }
+    // Tandai grup yang tombol induknya sedang memakai pill highlight putih,
+    // supaya ikon + label di dalamnya memakai warna kontras (bukan putih di atas putih).
+    sideNav.querySelectorAll('.nav-group.is-parent-active').forEach((el) => {
+      if (el !== group || !onParent) el.classList.remove('is-parent-active');
+    });
+    if (group) group.classList.toggle('is-parent-active', onParent);
     const useAnim = animate && navIndicatorInit;
     if (!useAnim) indicator.style.transition = 'none';
     indicator.style.left = `${active.offsetLeft}px`;
@@ -1223,13 +1393,53 @@
   const shellEl = document.getElementById('shell');
   if (shellEl) shellEl.classList.add('no-anim');
   applySidebarState(readSidebarPref());
+
+  /* ---------- Grup menu Portofolio (Portofolio Publik / Favorit / Saya) ---------- */
+  const PORTFOLIO_OPEN_KEY = 'archievo_portfolio_open';
+  const portfolioGroup = document.getElementById('nav-portofolio-group');
+  const portfolioParent = document.getElementById('nav-portfolio-toggle');
+  const portfolioSub = document.getElementById('nav-portofolio-sub');
+
+  function setPortfolioGroup(open) {
+    if (!portfolioGroup || !portfolioParent || !portfolioSub) return;
+    portfolioGroup.classList.toggle('is-open', open);
+    portfolioSub.setAttribute('aria-hidden', String(!open));
+    portfolioParent.setAttribute('aria-expanded', String(open));
+    trackNavIndicator();
+  }
+
+  function syncPortfolioGroup(view) {
+    if (!portfolioGroup) return;
+    const isPortfolio = view === 'portofolio' || view === 'portofolio-publik' || view === 'portofolio-favorit';
+    portfolioGroup.classList.toggle('is-active', isPortfolio);
+    if (isPortfolio && !portfolioGroup.classList.contains('is-open')) setPortfolioGroup(true);
+  }
+
+  if (portfolioParent) {
+    let storedOpen = true;
+    try { storedOpen = localStorage.getItem(PORTFOLIO_OPEN_KEY) !== '0'; } catch { /* diamkan */ }
+    setPortfolioGroup(storedOpen);
+    portfolioParent.addEventListener('click', () => {
+      const shell = document.getElementById('shell');
+      // Di mode rail, buka sidebar dulu agar cabang portofolio terlihat.
+      if (shell && shell.classList.contains('sidebar-collapsed') && desktopQuery.matches) {
+        applySidebarState(false);
+        try { localStorage.setItem(SIDEBAR_KEY, '0'); } catch { /* diamkan */ }
+        setPortfolioGroup(true);
+        return;
+      }
+      const open = !portfolioGroup.classList.contains('is-open');
+      setPortfolioGroup(open);
+      try { localStorage.setItem(PORTFOLIO_OPEN_KEY, open ? '1' : '0'); } catch { /* diamkan */ }
+    });
+  }
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (shellEl) shellEl.classList.remove('no-anim');
   }));
   desktopQuery.addEventListener('change', () => { applySidebarState(readSidebarPref()); trackNavIndicator(); });
 
   function syncLanguage(shouldRender = true) {
-    const staticKeys = ['nav.menuStudent','nav.logout','nav.dashboard','nav.profil','nav.prestasi','nav.organisasi','nav.pelatihan','nav.portofolio','nav.notifikasi','nav.pengaturan'];
+    const staticKeys = ['nav.menuStudent','nav.logout','nav.dashboard','nav.profil','nav.prestasi','nav.organisasi','nav.pelatihan','nav.portfolio','nav.portfolioPublic','nav.portfolioFavorite','nav.portofolio','nav.notifikasi','nav.pengaturan'];
     staticKeys.forEach((key) => {
       const element = document.querySelector(`[data-i18n="${key}"]`);
       if (!element) return;

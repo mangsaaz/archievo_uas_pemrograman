@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, Response
 
 from .config import settings
 from .db import TursoError, ping
-from .routers import achievements, admin, auth, notifications, organizations, files, public, reports, students, trainings
+from .routers import achievements, admin, auth, notifications, organizations, files, documentation, public, reports, student_portfolio, students, trainings
 from .schema import create_schema
 from .services.uploads import get_upload, migrate_local_uploads
 
@@ -56,7 +56,7 @@ async def validation_handler(request: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"detail": errors})
 
 
-for module in (auth, students, achievements, organizations, trainings, admin, reports, public, notifications, files):
+for module in (auth, students, achievements, organizations, trainings, admin, reports, documentation, student_portfolio, public, notifications, files):
     app.include_router(module.router)
 
 

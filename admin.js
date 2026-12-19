@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const { api, auth, guard, statusBadge, statusLabel, formatDate, escapeHtml, toast, confirmAction } = window.Archievo;
+  const documentationFieldHtml = window.Archievo.documentationFieldHtml;
+  const bindDocumentationField = window.Archievo.bindDocumentationField;
   const i18n = window.ArchievoI18n;
   const t = i18n.t;
 
@@ -19,6 +21,114 @@
 
   const options = (list, selected) =>
     list.map((item) => `<option value="${escapeHtml(item)}"${item === selected ? ' selected' : ''}>${escapeHtml(item)}</option>`).join('');
+
+  /* ---------- Lampiran bukti pada form pengajuan admin ---------- */
+  const FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+  const MAX_FILE_BYTES = 5 * 1024 * 1024;
+  const FILE_PLACEHOLDER = 'Pilih berkas atau seret ke sini';
+  const UPLOAD_ENDPOINT = {
+    achievement: (id) => `/api/achievements/${id}/documents?document_type=certificate`,
+    organization: (id) => `/api/organizations/${id}/document`,
+    training: (id) => `/api/trainings/${id}/certificate`,
+  };
+
+  function formatFileSize(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '';
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  function attachmentFieldHtml(documents = []) {
+    const attached = (documents || [])
+      .filter((doc) => doc && doc.file_name)
+      .map((doc) => `<li><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg><span>${escapeHtml(doc.file_name)}</span></li>`)
+      .join('');
+    return `
+      <div class="field full file-field">
+        <span class="field-label">Lampiran bukti</span>
+        <label class="file-drop" data-file-drop>
+          <svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg>
+          <span class="file-drop-text"><b data-file-name>${FILE_PLACEHOLDER}</b><small>PDF, JPG, atau PNG · maks. 5 MB</small></span>
+          <input class="file-input" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-file-input />
+        </label>
+        <div class="file-meta">
+          <p class="file-hint" data-file-hint role="status" aria-live="polite"></p>
+          <button class="file-clear" type="button" data-file-clear hidden>Batalkan berkas</button>
+        </div>
+        ${attached ? `<ul class="file-attached" aria-label="Berkas terlampir"><li class="file-attached-title">Sudah terlampir</li>${attached}</ul>` : ''}
+      </div>`;
+  }
+
+  function bindAttachmentField(modal) {
+    const drop = modal.querySelector('[data-file-drop]');
+    if (!drop) return { file: () => null };
+    const input = drop.querySelector('[data-file-input]');
+    const fileName = drop.querySelector('[data-file-name]');
+    const hint = modal.querySelector('[data-file-hint]');
+    const clear = modal.querySelector('[data-file-clear]');
+    let selected = null;
+
+    function setHint(text, isError = false) {
+      hint.textContent = text;
+      hint.classList.toggle('is-error', isError);
+    }
+
+    function reset() {
+      selected = null;
+      input.value = '';
+      fileName.textContent = FILE_PLACEHOLDER;
+      drop.classList.remove('has-file');
+      clear.hidden = true;
+      setHint('');
+    }
+
+    function choose(file) {
+      if (!file) return reset();
+      if (!FILE_TYPES.includes((file.type || '').toLowerCase())) {
+        reset();
+        setHint('Berkas harus berupa PDF, JPG, atau PNG.', true);
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        reset();
+        setHint('Ukuran berkas maksimum 5 MB.', true);
+        return;
+      }
+      selected = file;
+      fileName.textContent = file.name;
+      drop.classList.add('has-file');
+      clear.hidden = false;
+      setHint(formatFileSize(file.size));
+    }
+
+    input.addEventListener('change', () => choose(input.files[0] || null));
+    clear.addEventListener('click', reset);
+    drop.addEventListener('dragover', (event) => { event.preventDefault(); drop.classList.add('is-drag'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('is-drag'));
+    drop.addEventListener('drop', (event) => {
+      event.preventDefault();
+      drop.classList.remove('is-drag');
+      choose(event.dataTransfer?.files?.[0] || null);
+    });
+
+    return { file: () => selected };
+  }
+
+  async function uploadAttachment(kind, recordId, attachment) {
+    const file = attachment?.file?.();
+    if (!file) return 'none';
+    if (!recordId) {
+      toast('Berkas gagal diunggah: data pengajuan tidak ditemukan.', 'error');
+      return 'failed';
+    }
+    try {
+      await api.upload(UPLOAD_ENDPOINT[kind](recordId), file);
+      return 'ok';
+    } catch (error) {
+      toast(`Berkas gagal diunggah. ${error.message}`, 'error');
+      return 'failed';
+    }
+  }
 
   const host = document.getElementById('view-host');
   const pageTitle = document.getElementById('page-title');
@@ -38,10 +148,10 @@
     'Jenis':'Type', 'Judul':'Title', 'Kategori':'Category', 'Tahun':'Year', 'Peran':'Role', 'Kegiatan':'Event', 'Penyelenggara':'Organizer', 'Nama':'Name', 'Program Studi':'Study Program', 'Angkatan':'Intake', 'Semua angkatan':'All intakes', 'Semua data':'All data', 'Semua program studi':'All study programs', 'Semua jenis kegiatan':'All event types', 'Semua role':'All roles', 'Semua aksi':'All actions', 'Semua fitur':'All features', 'Menunggu Verifikasi':'Pending Verification', 'Pelatihan':'Training', 'Pengajuan':'Submission', 'Berkas':'Files', 'Diverifikasi':'Verified on', 'Favorit':'Favorites', 'Ekspor':'Export', 'Cetak':'Print', 'Data tabel':'Table data', 'Format spreadsheet':'Spreadsheet format', 'Siap dicetak':'Ready to print',
     'Periode organisasi':'Organization period', 'Periode mulai':'Start date', 'Periode selesai':'End date', 'Mulai':'Start', 'Selesai':'End', 'Tanggal':'Date', 'Tingkat':'Level', 'Jabatan':'Position', 'Peringkat':'Rank', 'Lokasi':'Location', 'Durasi':'Duration', 'Deskripsi':'Description', 'Dokumen bukti':'Evidence documents', 'Alasan penolakan (wajib bila menolak)':'Rejection reason (required to reject)', 'Buka':'Open', 'Tolak':'Reject', 'Tutup':'Close', 'Tidak ada dokumen.':'No documents available.', 'Tidak ada pengajuan pada filter ini.':'No submissions match these filters.', 'Tidak ada aktivitas pada filter ini.':'No activity matches these filters.',
     'PROFIL MAHASISWA':'STUDENT PROFILE', 'Detail mahasiswa':'Student details', 'Profil dan seluruh data pengajuan mahasiswa.':'Student profile and all submissions.', 'Periode':'Period', 'Penyelenggara / Tanggal':'Organizer / Date', 'Belum ada data prestasi.':'No achievement data yet.', 'Belum ada data organisasi.':'No organization data yet.', 'Belum ada data pelatihan & seminar.':'No training or seminar data yet.', 'Status verifikasi':'Verification status', 'Nama prestasi':'Achievement name', 'Gagal memuat mahasiswa':'Failed to load students', 'Pilih mahasiswa terlebih dahulu.':'Choose a student first.', 'Lihat':'View', 'Buka':'Open', 'Tidak ada berkas':'No files available', 'Tidak ada berkas.':'No files available.', 'Tidak ada dokumen.':'No documents available.', 'Gagal membuka dokumen.':'Failed to open document.', 'Dokumen tidak dapat dibuka.':'Document could not be opened.', 'Tidak dapat mengambil file.':'Could not retrieve file.', 'Gagal membuka file.':'Failed to open file.', 'Kurang dari 1 bulan':'Less than 1 month', 'Masih aktif':'Active',
-    'Tambah':'Add', 'Tambah Favorit':'Add Favorite', 'Hapus Favorit':'Remove Favorite', 'Akun':'Account', 'Profil':'Profile', 'Kontak Profil':'Profile Contacts', 'Favorit Mahasiswa':'Favorite Students', 'Sebelum':'Before', 'Sesudah':'After', 'Detail aktivitas':'Activity details', 'Detail perubahan tidak tersedia untuk aktivitas lama.':'Change details are unavailable for older activity.', 'Sistem':'System', 'Data dihapus.':'Data deleted.', 'Hapus data ini secara permanen?':'Permanently delete this data?', 'Hapus pengajuan ini secara permanen?':'Permanently delete this submission?', 'Pengajuan dihapus.':'Submission deleted.', 'Pengajuan diverifikasi.':'Submission verified.', 'Pengajuan ditolak.':'Submission rejected.', 'Alasan penolakan wajib diisi.':'A rejection reason is required.', 'Prestasi diperbarui.':'Achievement updated.', 'Prestasi ditambahkan.':'Achievement added.', 'Mahasiswa sudah ada di favorit.':'This student is already in favorites.', 'Apakah Anda yakin ingin logout?':'Are you sure you want to log out?', 'Keluar dari akun?':'Log out of your account?',
+    'Tambah':'Add', 'Tambah Pengajuan':'Add Submission', 'Tambah Prestasi':'Add Achievement', 'Tambah Organisasi':'Add Organization', 'Tambah Pelatihan':'Add Training', 'Jenis pengajuan baru':'New submission type', 'Lampiran bukti':'Proof attachment', 'Pilih berkas atau seret ke sini':'Choose a file or drag it here', 'PDF, JPG, atau PNG · maks. 5 MB':'PDF, JPG, or PNG · max. 5 MB', 'Berkas terlampir':'Attached files', 'Sudah terlampir':'Already attached', 'Batalkan berkas':'Remove file', 'Berkas harus berupa PDF, JPG, atau PNG.':'File must be a PDF, JPG, or PNG.', 'Ukuran berkas maksimum 5 MB.':'Maximum file size is 5 MB.', 'Berkas lampiran tersimpan.':'Attachment saved.', 'Tambah Favorit':'Add Favorite', 'Hapus Favorit':'Remove Favorite', 'Akun':'Account', 'Profil':'Profile', 'Kontak Profil':'Profile Contacts', 'Favorit Mahasiswa':'Favorite Students', 'Favorit Portofolio':'Portfolio Favorites', 'Sebelum':'Before', 'Sesudah':'After', 'Detail aktivitas':'Activity details', 'Detail perubahan tidak tersedia untuk aktivitas lama.':'Change details are unavailable for older activity.', 'Sistem':'System', 'Data dihapus.':'Data deleted.', 'Hapus data ini secara permanen?':'Permanently delete this data?', 'Hapus pengajuan ini secara permanen?':'Permanently delete this submission?', 'Pengajuan dihapus.':'Submission deleted.', 'Pengajuan diverifikasi.':'Submission verified.', 'Pengajuan ditolak.':'Submission rejected.', 'Alasan penolakan wajib diisi.':'A rejection reason is required.', 'Prestasi diperbarui.':'Achievement updated.', 'Prestasi ditambahkan.':'Achievement added.', 'Mahasiswa sudah ada di favorit.':'This student is already in favorites.', 'Apakah Anda yakin ingin logout?':'Are you sure you want to log out?', 'Keluar dari akun?':'Log out of your account?',
     'Halaman sebelumnya':'Previous page', 'Halaman berikutnya':'Next page', 'Pilih tahun prestasi':'Choose achievement year', 'Pilih tahun kegiatan':'Choose event year', 'Lima tahun sebelumnya':'Previous five years', 'Lima tahun berikutnya':'Next five years', 'Tahun sebelumnya':'Previous year', 'Tahun berikutnya':'Next year', 'Arahkan ke bagian chart':'Hover over a chart segment', 'Arahkan ke titik chart':'Hover over a chart point', 'Diagram prestasi berdasarkan kategori':'Achievements by category chart', 'Grafik pencapaian prestasi berdasarkan tahun':'Achievements by year chart',
     'Akademik':'Academic', 'Nonakademik':'Non-academic', 'Penelitian':'Research', 'Kompetisi':'Competition', 'Pengabdian Masyarakat':'Community Service', 'Lainnya':'Other', 'Internasional':'International', 'Nasional':'National', 'Provinsi':'Provincial', 'Kabupaten/Kota':'Regency/City', 'Universitas':'University', 'Fakultas':'Faculty',
-    'Tidak ada data.':'No data available.', 'Belum ada data.':'No data available.', 'Belum ada pengajuan.':'No submissions yet.', 'Belum ada aktivitas tercatat.':'No activity recorded yet.', 'Preferensi tampilan panel admin.':'Admin panel display preferences.', 'Pilih bahasa antarmuka panel admin.':'Choose the admin panel interface language.', 'Bahasa / Language':'Language', 'Bahasa diubah.':'Language changed.'
+    'Tidak ada data.':'No data available.', 'Belum ada data.':'No data available.', 'Menyimpan…':'Saving…', 'Dokumentasi':'Documentation', 'Unggah beberapa foto pendukung (JPG, PNG · maks. 5 MB per berkas).':'Upload several photos (JPG, PNG · max. 5 MB per file).', 'Berkas dokumentasi harus berupa JPG atau PNG.':'Documentation files must be JPG or PNG.', 'Tambah dokumentasi':'Add documentation', 'Siap diunggah':'Ready to upload', 'Hapus berkas dokumentasi ini?':'Delete this documentation file?', 'Dokumentasi dihapus.':'Documentation deleted.', 'Berkas gagal diunggah.':'File upload failed.', 'Dokumentasi tersimpan.':'Documentation saved.', 'Belum ada pengajuan.':'No submissions yet.', 'Belum ada aktivitas tercatat.':'No activity recorded yet.', 'Preferensi tampilan panel admin.':'Admin panel display preferences.', 'Pilih bahasa antarmuka panel admin.':'Choose the admin panel interface language.', 'Bahasa / Language':'Language', 'Bahasa diubah.':'Language changed.'
   };
 
   const languageText = new WeakMap();
@@ -99,6 +209,25 @@
     document.getElementById('modal-backdrop')?.remove();
   }
 
+  // Menu "Tambah Pengajuan" di halaman laporan (3 tombol yang naik dari bawah).
+  let addMenuTimer = 0;
+  function closeAddMenu(immediate) {
+    const menu = document.querySelector('.add-menu.open');
+    if (!menu) return;
+    menu.classList.remove('open');
+    const wrap = menu.closest('.add-menu-wrap');
+    const trigger = wrap?.querySelector('[aria-controls]');
+    const hadFocus = menu.contains(document.activeElement);
+    trigger?.setAttribute('aria-expanded', 'false');
+    trigger?.classList.remove('is-open');
+    clearTimeout(addMenuTimer);
+    if (immediate) { menu.hidden = true; if (hadFocus) trigger?.focus(); return; }
+    addMenuTimer = window.setTimeout(() => {
+      if (!menu.classList.contains('open')) menu.hidden = true;
+    }, 300);
+    if (hadFocus) trigger?.focus();
+  }
+
   function closeYearPickers() {
     document.querySelectorAll('.year-picker:not([hidden])').forEach((picker) => {
       picker.hidden = true;
@@ -110,6 +239,7 @@
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (document.getElementById('modal-backdrop')) closeModal();
+    else if (document.querySelector('.add-menu.open')) closeAddMenu();
     else closeYearPickers();
   });
 
@@ -127,7 +257,7 @@
 
   function pieChart(rows, labelKey) {
     if (!rows || !rows.length) return '<div class="empty">Belum ada data.</div>';
-    const palette = ['#10b981', '#2563eb', '#f59e0b', '#8b5cf6', '#ef4444', '#0ea5e9', '#14b8a6', '#64748b'];
+    const palette = ['#f4bf00', '#2563eb', '#f59e0b', '#8b5cf6', '#ef4444', '#0ea5e9', '#14b8a6', '#64748b'];
     const total = rows.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
     const circumference = 2 * Math.PI * 45;
     let offset = 0;
@@ -995,6 +1125,8 @@
         <div class="field full"><label class="field-label">Lokasi</label><input name="location" value="${value('location')}" /></div>
         <div class="field full"><label class="field-label">Deskripsi</label><textarea name="description">${value('description')}</textarea></div>
         <div class="field full"><label class="field-label">Status verifikasi</label><select name="verification_status">${statusOptions}</select></div>
+        ${attachmentFieldHtml(item?.documents)}
+        ${documentationFieldHtml()}
         <div class="modal-actions full">
           <button class="btn ghost" type="button" data-cancel>Batal</button>
           <button class="btn" type="submit">Simpan</button>
@@ -1002,6 +1134,8 @@
       </form>`);
 
     modal.querySelector('[data-cancel]').addEventListener('click', closeModal);
+    const attachment = bindAttachmentField(modal);
+    const documentation = bindDocumentationField(modal, { kind: 'achievement', recordId: item?.id || null });
 
     const userSelect = modal.querySelector('#report-user');
     if (isEdit) {
@@ -1018,7 +1152,8 @@
       }
     }
 
-    modal.querySelector('#report-form').addEventListener('submit', async (event) => {
+    const reportForm = modal.querySelector('#report-form');
+    reportForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       const data = new FormData(event.target);
       const payload = {
@@ -1035,12 +1170,27 @@
         verification_status: data.get('verification_status'),
       };
       if (!isEdit && !payload.user_id) return toast('Pilih mahasiswa terlebih dahulu.', 'error');
+      const submitButton = reportForm.querySelector('[type="submit"]');
+      const submitLabel = submitButton.textContent;
+      submitButton.disabled = true;
+      submitButton.textContent = 'Menyimpan…';
       try {
-        if (isEdit) await api.put(`/api/admin/reports/achievements/${item.id}`, payload);
-        else await api.post('/api/admin/reports/achievements', payload);
+        const saved = isEdit
+          ? await api.put(`/api/admin/reports/achievements/${item.id}`, payload)
+          : await api.post('/api/admin/reports/achievements', payload);
+        const recordId = isEdit ? item.id : saved?.id;
+        const upload = await uploadAttachment('achievement', recordId, attachment);
+        const docs = await documentation.upload(recordId);
+        closeModal();
         toast(isEdit ? 'Prestasi diperbarui.' : 'Prestasi ditambahkan.', 'success');
-        closeModal(); done(); refreshPending();
-      } catch (error) { toast(error.message, 'error'); }
+        if (upload === 'ok') toast('Berkas lampiran tersimpan.', 'success');
+        if (docs.ok) toast('Dokumentasi tersimpan.', 'success');
+        done(); refreshPending();
+      } catch (error) {
+        submitButton.disabled = false;
+        submitButton.textContent = submitLabel;
+        toast(error.message, 'error');
+      }
     });
   }
 
@@ -1084,7 +1234,14 @@
                 <button type="button" data-export-format="pdf"><span>PDF</span><small>Siap dicetak</small></button>
               </div>
             </div>
-            <button class="btn" id="r-add" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span id="r-add-label">Tambah prestasi</span></button>
+            <div class="add-menu-wrap" id="r-add-wrap">
+              <div class="add-menu" id="r-add-menu" role="menu" aria-label="Jenis pengajuan baru" hidden>
+                <button class="add-menu-item" type="button" role="menuitem" data-add-kind="achievement" style="--i:2"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> <span>Tambah Prestasi</span></button>
+                <button class="add-menu-item" type="button" role="menuitem" data-add-kind="organization" style="--i:1"><svg class="ico" aria-hidden="true"><use href="#i-team"/></svg> <span>Tambah Organisasi</span></button>
+                <button class="add-menu-item" type="button" role="menuitem" data-add-kind="training" style="--i:0"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg> <span>Tambah Pelatihan</span></button>
+              </div>
+              <button class="btn" id="r-add" type="button" aria-haspopup="menu" aria-controls="r-add-menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span>Tambah Pengajuan</span></button>
+            </div>
           </div>
         </div>
         <div id="r-body"></div>
@@ -1267,23 +1424,44 @@
         <div class="field full"><label class="field-label">${isOrganization ? 'Nama organisasi' : 'Nama kegiatan'}</label><input name="${isOrganization ? 'organization_name' : 'title'}" value="${value(isOrganization ? 'title' : 'title')}" required minlength="2" /></div>
         ${isOrganization ? `<div class="field"><label class="field-label">Jabatan</label><input name="position" value="${value('position')}" /></div><div class="field"><label class="field-label">Mulai</label><input name="start_date" type="date" value="${value('start_date')}" /></div><div class="field"><label class="field-label">Selesai</label><input name="end_date" type="date" value="${value('end_date')}" /></div>` : `<div class="field"><label class="field-label">Jenis</label><input name="type" value="${value('activity_type')}" /></div><div class="field"><label class="field-label">Penyelenggara</label><input name="organizer" value="${value('organizer')}" /></div><div class="field"><label class="field-label">Tanggal</label><input name="event_date" type="date" value="${value('event_date')}" /></div><div class="field"><label class="field-label">Durasi</label><input name="duration" value="${value('duration')}" /></div>`}
         <div class="field"><label class="field-label">Status</label><select name="verification_status"><option value="pending" ${item?.verification_status === 'pending' ? 'selected' : ''}>Menunggu Verifikasi</option><option value="verified" ${item?.verification_status === 'verified' ? 'selected' : ''}>Terverifikasi</option><option value="rejected" ${item?.verification_status === 'rejected' ? 'selected' : ''}>Ditolak</option></select></div>
-        <div class="field full"><label class="field-label">Deskripsi</label><textarea name="description">${value('description')}</textarea></div><div class="modal-actions full"><button class="btn ghost" type="button" data-cancel>Batal</button><button class="btn" type="submit">Simpan</button></div></form>`);
+        <div class="field full"><label class="field-label">Deskripsi</label><textarea name="description">${value('description')}</textarea></div>${attachmentFieldHtml(item?.documents)}${documentationFieldHtml()}<div class="modal-actions full"><button class="btn ghost" type="button" data-cancel>Batal</button><button class="btn" type="submit">Simpan</button></div></form>`);
       modal.querySelector('[data-cancel]').addEventListener('click', closeModal);
+      const attachment = bindAttachmentField(modal);
+      const documentation = bindDocumentationField(modal, { kind, recordId: item?.id || null });
       const userSelect = modal.querySelector('[name="user_id"]');
       if (isEdit) userSelect.innerHTML = `<option value="${item.user_id}" selected>${escapeHtml(item.student_name || 'Mahasiswa')} (${escapeHtml(item.nim || '—')})</option>`;
       else { const students = await api.get('/api/admin/students?per_page=100'); userSelect.innerHTML = '<option value="">Pilih mahasiswa...</option>' + students.items.map((s) => `<option value="${s.id}">${escapeHtml(s.name)} — ${escapeHtml(s.nim || '—')}</option>`).join(''); }
-      modal.querySelector('#generic-report-form').addEventListener('submit', async (event) => {
+      const genericForm = modal.querySelector('#generic-report-form');
+      genericForm.addEventListener('submit', async (event) => {
         event.preventDefault(); const form = new FormData(event.target); const data = Object.fromEntries(form.entries());
         const payload = { ...data, user_id: isEdit ? item.user_id : Number(data.user_id || 0) };
-        if (isEdit) await api.put(`/api/admin/reports/${kind}s/${item.id}`, payload); else await api.post(`/api/admin/reports/${kind}s`, payload);
-        toast(isEdit ? 'Data diperbarui.' : 'Data ditambahkan.', 'success'); closeModal(); done(); refreshPending();
+        if (!payload.user_id) return toast('Pilih mahasiswa terlebih dahulu.', 'error');
+        const submitButton = genericForm.querySelector('[type="submit"]');
+        const submitLabel = submitButton.textContent;
+        submitButton.disabled = true;
+        submitButton.textContent = 'Menyimpan…';
+        try {
+          const saved = isEdit
+            ? await api.put(`/api/admin/reports/${kind}s/${item.id}`, payload)
+            : await api.post(`/api/admin/reports/${kind}s`, payload);
+          const recordId = isEdit ? item.id : saved?.id;
+          const upload = await uploadAttachment(kind, recordId, attachment);
+          const docs = await documentation.upload(recordId);
+          toast(isEdit ? 'Data diperbarui.' : 'Data ditambahkan.', 'success');
+          if (upload === 'ok') toast('Berkas lampiran tersimpan.', 'success');
+          if (docs.ok) toast('Dokumentasi tersimpan.', 'success');
+          closeModal(); done(); refreshPending();
+        } catch (error) {
+          submitButton.disabled = false;
+          submitButton.textContent = submitLabel;
+          toast(error.message, 'error');
+        }
       });
     }
 
     function updateReportKindUI() {
       const kind = kindSelect.value;
       state.kind = kind;
-      document.getElementById('r-add-label').textContent = kind === 'organization' ? 'Tambah organisasi' : kind === 'training' ? 'Tambah pelatihan' : 'Tambah prestasi';
       categorySelect.hidden = kind !== 'achievement';
       trainingTypeSelect.hidden = kind !== 'training';
       yearWrap.hidden = kind === 'organization';
@@ -1314,10 +1492,61 @@
     startDateInput.addEventListener('change', () => { state.page = 1; load(); });
     endDateInput.addEventListener('change', () => { state.page = 1; load(); });
     updateReportKindUI();
-    document.getElementById('r-add').addEventListener('click', () => {
-      if (state.kind === 'organization' || state.kind === 'training') return openGenericReportForm(null, state.kind, load);
-      openReportForm(null, load);
+    const addWrap = document.getElementById('r-add-wrap');
+    const addMenu = document.getElementById('r-add-menu');
+    const addTrigger = document.getElementById('r-add');
+    const addItems = [...addMenu.querySelectorAll('.add-menu-item')];
+    function setAddMenu(open) {
+      if (!open) return closeAddMenu();
+      clearTimeout(addMenuTimer);
+      addMenu.hidden = false;
+      // Mulai ulang transisi bila menu dibuka lagi sebelum animasi tutup selesai.
+      addMenu.classList.remove('open');
+      void addMenu.offsetWidth;
+      addMenu.classList.add('open');
+      addTrigger.classList.add('is-open');
+      addTrigger.setAttribute('aria-expanded', 'true');
+    }
+    addTrigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setAddMenu(addMenu.hidden || !addMenu.classList.contains('open'));
     });
+    addTrigger.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      setAddMenu(true);
+      (event.key === 'ArrowUp' ? addItems[addItems.length - 1] : addItems[0]).focus();
+    });
+    addItems.forEach((button, index) => {
+      button.addEventListener('click', () => {
+        const kind = button.dataset.addKind;
+        closeAddMenu(true);
+        if (kind === 'achievement') openReportForm(null, load);
+        else openGenericReportForm(null, kind, load);
+      });
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          addItems[(index + step + addItems.length) % addItems.length].focus();
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          addItems[event.key === 'Home' ? 0 : addItems.length - 1].focus();
+        }
+      });
+    });
+    // Tutup saat fokus keyboard meninggalkan tombol dan menunya.
+    addWrap.addEventListener('focusout', (event) => {
+      if (!addWrap.contains(event.relatedTarget)) closeAddMenu();
+    });
+    function onDocumentPointerDown(event) {
+      if (!addWrap.isConnected) {
+        document.removeEventListener('pointerdown', onDocumentPointerDown, true);
+        return;
+      }
+      if (!addWrap.contains(event.target)) closeAddMenu();
+    }
+    document.addEventListener('pointerdown', onDocumentPointerDown, true);
     const exportTrigger = document.getElementById('r-export');
     const exportMenu = document.getElementById('r-export-menu');
     exportTrigger.addEventListener('click', () => {
@@ -1408,7 +1637,7 @@
     const TABLE_LABEL = {
       achievements: 'Prestasi', organizations: 'Organisasi', trainings: 'Pelatihan & Seminar',
       users: 'Akun', student_profiles: 'Profil', profile_contacts: 'Kontak Profil',
-      admin_favorites: 'Favorit Mahasiswa', activity_logs: 'Aktivitas Sistem', reports: 'Laporan',
+      admin_favorites: 'Favorit Mahasiswa', portfolio_favorites: 'Favorit Portofolio', activity_logs: 'Aktivitas Sistem', reports: 'Laporan',
     };
 
     // Format waktu rinci: hari, tanggal, bulan, tahun, dan jam:menit:detik.
@@ -1482,6 +1711,7 @@
               <option value="organizations">Organisasi</option>
               <option value="trainings">Pelatihan &amp; Seminar</option>
               <option value="admin_favorites">Favorit Mahasiswa</option>
+              <option value="portfolio_favorites">Favorit Portofolio</option>
               <option value="reports">Laporan</option>
             </select>
           </div>
