@@ -55,7 +55,8 @@ def detail_training(training_id: int, user=Depends(current_user)):
 
 @router.put("/{training_id}")
 def update_training(training_id: int, data: TrainingIn, user=Depends(require_student)):
-    owned_record("trainings", training_id, user)
+    row = owned_record("trainings", training_id, user)
+    before = {key: row.get(key) for key in ("title", "type", "organizer", "event_date", "duration", "description", "verification_status")}
     execute(
         """update trainings set title=?, type=?, organizer=?, event_date=?, duration=?,
            description=?, verification_status='pending', rejection_reason=null,
@@ -64,7 +65,10 @@ def update_training(training_id: int, data: TrainingIn, user=Depends(require_stu
          data.event_date.isoformat() if data.event_date else None,
          data.duration, data.description, training_id),
     )
-    return query_one("select * from trainings where id = ?", (training_id,))
+    after_row = query_one("select * from trainings where id = ?", (training_id,))
+    after = {key: after_row.get(key) for key in before} if after_row else None
+    log_activity(user["id"], "update", f"Memperbarui pelatihan #{training_id}", "trainings", training_id, before_data=before, after_data=after)
+    return after_row
 
 
 @router.delete("/{training_id}", status_code=204)
@@ -85,4 +89,6 @@ def upload_certificate(training_id: int, file: UploadFile = File(...), user=Depe
         "update trainings set certificate_file=?, updated_at=datetime('now') where id=?",
         (meta["file_path"], training_id),
     )
+    log_activity(user["id"], "update", f"Memperbarui sertifikat pelatihan #{training_id}", "trainings", training_id,
+                 before_data={"certificate_file": row.get("certificate_file")}, after_data={"certificate_file": meta["file_path"]})
     return {"certificate_file": meta["file_path"], "message": "Sertifikat tersimpan."}

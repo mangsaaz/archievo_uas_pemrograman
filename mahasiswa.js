@@ -109,6 +109,10 @@
     if (existing) existing.remove();
   }
 
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.getElementById('modal-backdrop')) closeModal();
+  });
+
   function pagination(meta) {
     return `<div class="pagination">
       <span>${t('list.pagination', { total: meta.total, page: meta.page, pages: meta.pages || 1 })}</span>
@@ -1244,6 +1248,7 @@
       cancelText: t('common.cancel'),
       tone: 'primary',
     }))) return;
+    try { await api.post('/api/auth/logout'); } catch (error) { console.warn('Logout activity tidak tercatat:', error); }
     auth.clear();
     location.href = 'index.html';
   });

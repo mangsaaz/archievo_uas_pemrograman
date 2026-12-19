@@ -1,7 +1,8 @@
 """Pembuatan skema tabel Turso sesuai PRD bagian 10."""
 from __future__ import annotations
 
-from .db import batch
+from .db import batch, execute
+from .db import TursoError
 
 STATEMENTS: list[str] = [
     """
@@ -151,6 +152,15 @@ STATEMENTS: list[str] = [
       created_at text not null default (datetime('now'))
     )
     """,
+    """
+    create table if not exists admin_favorites (
+      id integer primary key autoincrement,
+      admin_id integer not null references users(id) on delete cascade,
+      student_id integer not null references users(id) on delete cascade,
+      created_at text not null default (datetime('now')),
+      unique(admin_id, student_id)
+    )
+    """, 
     "create index if not exists idx_achievements_user on achievements(user_id)",
     "create index if not exists idx_achievements_status on achievements(verification_status)",
     "create index if not exists idx_organizations_user on organizations(user_id)",
@@ -158,8 +168,21 @@ STATEMENTS: list[str] = [
     "create index if not exists idx_notifications_user on notifications(user_id, is_read)",
     "create index if not exists idx_profile_contacts_user on profile_contacts(user_id)",
     "create index if not exists idx_documents_achievement on achievement_documents(achievement_id)",
+    "create index if not exists idx_admin_favorites_admin on admin_favorites(admin_id)",
 ]
 
 
 def create_schema() -> None:
     batch([(sql, ()) for sql in STATEMENTS])
+    # Migrasi audit trail. Aman dijalankan berulang kali.
+    for column, definition in (("role", "text"), ("before_data", "text"),
+                               ("after_data", "text"), ("changed_fields", "text")):
+        try:
+            execute(f"alter table activity_logs add column {column} {definition}")
+        except TursoError:
+            pass
+    for column in ("role", "action", "table_name", "created_at"):
+        try:
+            execute(f"create index if not exists idx_activity_logs_{column} on activity_logs({column})")
+        except TursoError:
+            pass

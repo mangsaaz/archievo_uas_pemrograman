@@ -6,6 +6,7 @@ import io
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
+from openpyxl import Workbook
 
 from ..db import execute, insert, query_all, query_one
 from ..schemas import AdminAchievementIn
@@ -16,6 +17,129 @@ from ..services.uploads import delete_upload
 router = APIRouter(prefix="/api/admin/reports", tags=["Laporan"])
 
 STATUSES = {"pending", "verified", "rejected"}
+
+
+@router.get("/submissions")
+def submission_report(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    year: int | None = Query(None, ge=1900, le=2100),
+    status: str | None = None,
+    search: str | None = None,
+    kind: str | None = None,
+    category: str | None = None,
+    training_type: str | None = None,
+    study_program: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    admin=Depends(require_admin),
+):
+    """Laporan gabungan semua pengajuan dan status verifikasinya."""
+    if status and status not in STATUSES:
+        raise HTTPException(status_code=422, detail="Status tidak valid.")
+    if kind not in {None, "achievement", "organization", "training"}:
+        raise HTTPException(status_code=422, detail="Jenis data tidak valid.")
+    term = f"%{search}%" if search else None
+    sources = [
+        ("achievement", "achievements", "title", "year"),
+        ("organization", "organizations", "organization_name", "null"),
+        ("training", "trainings", "title", "cast(strftime('%Y', event_date) as integer)"),
+    ]
+    if kind:
+        sources = [source for source in sources if source[0] == kind]
+    parts: list[str] = []
+    params: list[object] = []
+    for kind, table, title_col, year_col in sources:
+        conditions = []
+        if status:
+            conditions.append("verification_status=?")
+            params.append(status)
+        if year is not None and table != "organizations":
+            conditions.append(f"{year_col}=?")
+            params.append(year)
+        if category and table == "achievements":
+            conditions.append("category=?")
+            params.append(category)
+        if training_type and table == "trainings":
+            conditions.append("type=?")
+            params.append(training_type)
+        if start_date or end_date:
+            date_col = "achievement_date" if table == "achievements" else ("start_date" if table == "organizations" else "event_date")
+            if start_date:
+                conditions.append(f"{date_col} >= ?")
+                params.append(start_date)
+            if end_date:
+                end_col = "end_date" if table == "organizations" else date_col
+                conditions.append(f"{end_col} <= ?")
+                params.append(end_date)
+        if study_program:
+            conditions.append("user_id in (select user_id from student_profiles where study_program=?)")
+            params.append(study_program)
+        if term:
+            extra = "organization_name" if table == "organizations" else "title"
+            conditions.append(f"({extra} like ? or description like ? or user_id in (select id from users where name like ?))")
+            params.extend([term, term, term])
+        where = " where " + " and ".join(conditions) if conditions else ""
+        parts.append(
+            f"select '{kind}' as kind,id,user_id,{title_col} as title,{year_col} as year,"
+            f"verification_status,rejection_reason,verified_at,created_at from {table}{where}"
+        )
+    union = " union all ".join(parts)
+    total = int((query_one(f"select count(*) as total from ({union})", params) or {}).get("total") or 0)
+    rows = query_all(
+        f"select s.*,u.name as student_name,p.nim,p.study_program,p.photo from ({union}) s "
+        "join users u on u.id=s.user_id left join student_profiles p on p.user_id=u.id "
+        "order by s.created_at desc limit ? offset ?",
+        [*params, per_page, (page - 1) * per_page],
+    )
+    for row in rows:
+        if row["kind"] == "achievement":
+            row["documents"] = query_all(
+                "select id,file_name,file_type,file_size,document_type from achievement_documents where achievement_id=?",
+                (row["id"],),
+            )
+        else:
+            table = "organizations" if row["kind"] == "organization" else "trainings"
+            field = "document_file" if table == "organizations" else "certificate_file"
+            source = query_one(f"select {field} as path from {table} where id=?", (row["id"],))
+            path = source and source.get("path")
+            row["documents"] = [{"id": row["id"], "file_name": path.split("/")[-1]}] if path else []
+    pages = (total + per_page - 1) // per_page
+    return {"items": rows, "meta": {"page": page, "per_page": per_page, "total": total,
+            "pages": pages, "has_prev": page > 1, "has_next": page < pages}}
+
+
+@router.get("/submissions.xlsx")
+def export_submissions_xlsx(
+    year: int | None = Query(None, ge=1900, le=2100),
+    status: str | None = None,
+    search: str | None = None,
+    kind: str | None = None,
+    category: str | None = None,
+    training_type: str | None = None,
+    study_program: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+    admin=Depends(require_admin),
+):
+    report = submission_report(1, 10000, year, status, search, kind, category, training_type, study_program, start_date, end_date, admin)
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Laporan Pengajuan"
+    headers = ["Pengajuan", "Mahasiswa", "NIM", "Program Studi", "Jenis", "Tahun", "Status", "Waktu Verifikasi"]
+    sheet.append(headers)
+    for row in report["items"]:
+        sheet.append([row.get("title"), row.get("student_name"), row.get("nim"), row.get("study_program"),
+                      {"achievement": "Prestasi", "organization": "Organisasi", "training": "Pelatihan & Seminar"}.get(row.get("kind"), row.get("kind")),
+                      row.get("year"), row.get("verification_status"), row.get("verified_at")])
+    for cell in sheet[1]:
+        cell.font = cell.font.copy(bold=True)
+    sheet.freeze_panes = "A2"
+    output = io.BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    return StreamingResponse(iter([output.getvalue()]), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                             headers={"Content-Disposition": 'attachment; filename="archievo-laporan.xlsx"'})
 
 
 def _filters(year: int | None, status: str | None, search: str | None) -> tuple[str, list[object]]:

@@ -52,7 +52,8 @@ def detail_organization(org_id: int, user=Depends(current_user)):
 
 @router.put("/{org_id}")
 def update_organization(org_id: int, data: OrganizationIn, user=Depends(require_student)):
-    owned_record("organizations", org_id, user)
+    row = owned_record("organizations", org_id, user)
+    before = {key: row.get(key) for key in ("organization_name", "position", "start_date", "end_date", "description", "verification_status")}
     execute(
         """update organizations set organization_name=?, position=?, start_date=?, end_date=?,
            description=?, verification_status='pending', rejection_reason=null, verified_by=null,
@@ -61,7 +62,10 @@ def update_organization(org_id: int, data: OrganizationIn, user=Depends(require_
          data.start_date.isoformat() if data.start_date else None,
          data.end_date.isoformat() if data.end_date else None, data.description, org_id),
     )
-    return query_one("select * from organizations where id = ?", (org_id,))
+    after_row = query_one("select * from organizations where id = ?", (org_id,))
+    after = {key: after_row.get(key) for key in before} if after_row else None
+    log_activity(user["id"], "update", f"Memperbarui organisasi #{org_id}", "organizations", org_id, before_data=before, after_data=after)
+    return after_row
 
 
 @router.delete("/{org_id}", status_code=204)
@@ -82,4 +86,6 @@ def upload_document(org_id: int, file: UploadFile = File(...), user=Depends(curr
         "update organizations set document_file=?, updated_at=datetime('now') where id=?",
         (meta["file_path"], org_id),
     )
+    log_activity(user["id"], "update", f"Memperbarui dokumen organisasi #{org_id}", "organizations", org_id,
+                 before_data={"document_file": row.get("document_file")}, after_data={"document_file": meta["file_path"]})
     return {"document_file": meta["file_path"], "message": "Dokumen pendukung tersimpan."}

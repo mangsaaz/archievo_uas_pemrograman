@@ -87,7 +87,10 @@ def update_achievement(achievement_id: int, data: AchievementIn, user=Depends(re
             data.rank, data.location, achievement_id,
         ),
     )
-    log_activity(user["id"], "update", f"Memperbarui prestasi #{achievement_id}", "achievements", achievement_id)
+    updated_row = query_one("select * from achievements where id=?", (achievement_id,))
+    after = {key: updated_row.get(key) for key in row} if updated_row else None
+    log_activity(user["id"], "update", f"Memperbarui prestasi #{achievement_id}", "achievements", achievement_id,
+                 before_data=row, after_data=after)
     return _with_documents([query_one("select * from achievements where id = ?", (achievement_id,))])[0]
 
 
@@ -99,7 +102,8 @@ def delete_achievement(achievement_id: int, user=Depends(current_user)):
     ):
         delete_upload(doc["file_path"])
     execute("delete from achievements where id = ?", (achievement_id,))
-    log_activity(user["id"], "delete", f"Menghapus prestasi #{achievement_id}", "achievements", achievement_id)
+    log_activity(user["id"], "delete", f"Menghapus prestasi #{achievement_id}", "achievements", achievement_id,
+                 before_data=row, after_data=None, changed_fields=["record"])
     return None
 
 

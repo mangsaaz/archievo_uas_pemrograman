@@ -6,3 +6,4 @@ email-validator>=2.0
 bcrypt>=4.0
 python-jose[cryptography]>=3.3
 qrcode[pil]>=7.4
+openpyxl>=3.1

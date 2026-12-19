@@ -8,7 +8,7 @@
 
   const titles = {
     dashboard: 'Dashboard', verifikasi: 'Verifikasi Dokumen', mahasiswa: 'Data Mahasiswa',
-    laporan: 'Laporan Prestasi', aktivitas: 'Aktivitas Sistem',
+    laporan: 'Laporan Pengajuan', aktivitas: 'Aktivitas Sistem',
   };
   const KIND_LABEL = { achievement: 'Prestasi', organization: 'Organisasi', training: 'Pelatihan' };
   const CATEGORIES = ['Akademik', 'Nonakademik', 'Penelitian', 'Kompetisi', 'Organisasi', 'Pelatihan', 'Pengabdian Masyarakat', 'Lainnya'];
@@ -27,6 +27,20 @@
     document.getElementById('modal-backdrop')?.remove();
   }
 
+  function closeYearPickers() {
+    document.querySelectorAll('.year-picker:not([hidden])').forEach((picker) => {
+      picker.hidden = true;
+      const wrap = picker.closest('.year-picker-wrap');
+      wrap?.querySelector('.year-picker-trigger')?.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (document.getElementById('modal-backdrop')) closeModal();
+    else closeYearPickers();
+  });
+
   function openModal(html) {
     closeModal();
     const backdrop = document.createElement('div');
@@ -39,20 +53,37 @@
     return backdrop;
   }
 
-  function bars(rows, labelKey) {
+  function pieChart(rows, labelKey) {
     if (!rows || !rows.length) return '<div class="empty">Belum ada data.</div>';
-    const max = Math.max(...rows.map((r) => Number(r.total) || 0), 1);
-    return `<div class="chart">${rows.map((r) => {
-      const total = Number(r.total) || 0;
-      const pct = Math.max(4, (total / max) * 100).toFixed(2);
-      const label = String(r[labelKey] ?? '—');
-      return `
-      <div class="bar" title="${escapeHtml(label)}: ${total}">
-        <span class="bar-label">${escapeHtml(label)}</span>
-        <span class="bar-track"><i style="width:${pct}%"></i></span>
-        <b class="bar-value">${total}</b>
-      </div>`;
-    }).join('')}</div>`;
+    const palette = ['#10b981', '#2563eb', '#f59e0b', '#8b5cf6', '#ef4444', '#0ea5e9', '#14b8a6', '#64748b'];
+    const total = rows.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
+    const circumference = 2 * Math.PI * 45;
+    let offset = 0;
+    const segments = rows.map((row, index) => {
+      const value = Number(row.total) || 0;
+      const percent = total ? value / total : 0;
+      const segment = `<circle class="pie-segment" data-chart-index="${index}" data-label="${escapeHtml(String(row[labelKey] ?? '—'))}" data-total="${value}" tabindex="0" cx="60" cy="60" r="45" pathLength="100" stroke="${palette[index % palette.length]}" stroke-dasharray="${(percent * 100).toFixed(2)} ${((1 - percent) * 100).toFixed(2)}" stroke-dashoffset="-${offset.toFixed(2)}" />`;
+      offset += percent * 100;
+      return segment;
+    }).join('');
+    return `<div class="pie-layout"><div class="pie-interactive"><svg class="pie-chart" viewBox="0 0 120 120" role="img" aria-label="Diagram prestasi berdasarkan kategori">${segments}</svg><div class="chart-tooltip" aria-live="polite">Arahkan ke bagian chart</div></div><div class="pie-legend">${rows.map((row, index) => { const value = Number(row.total) || 0; const percent = total ? Math.round((value / total) * 100) : 0; return `<div class="legend-row" data-chart-index="${index}"><i style="--legend-color:${palette[index % palette.length]}"></i><span>${escapeHtml(String(row[labelKey] ?? '—'))}</span><b>${value} <small>(${percent}%)</small></b></div>`; }).join('')}</div></div>`;
+  }
+
+  function yearLineChart(rows, labelKey) {
+    if (!rows || !rows.length) return '<div class="empty">Belum ada data.</div>';
+    const width = 640; const height = 245; const padX = 38; const padY = 24; const chartH = 170;
+    const max = Math.max(...rows.map((row) => Number(row.total) || 0), 1);
+    const step = rows.length > 1 ? (width - padX * 2) / (rows.length - 1) : 0;
+    const points = rows.map((row, index) => `${(padX + step * index).toFixed(1)},${(padY + chartH - ((Number(row.total) || 0) / max) * chartH).toFixed(1)}`).join(' ');
+    const dots = rows.map((row, index) => { const value = Number(row.total) || 0; const x = padX + step * index; const y = padY + chartH - (value / max) * chartH; return `<g class="line-point" data-chart-index="${index}" data-label="${escapeHtml(String(row[labelKey] ?? '—'))}" data-total="${value}" tabindex="0"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" /><text x="${x.toFixed(1)}" y="${height - 20}" text-anchor="middle">${escapeHtml(String(row[labelKey] ?? '—'))}</text></g>`; }).join('');
+    return `<div class="line-chart-wrap"><svg class="line-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Grafik pencapaian prestasi berdasarkan tahun"><line class="line-axis" x1="${padX}" y1="${padY + chartH}" x2="${width - padX}" y2="${padY + chartH}" /><polyline class="line-path" points="${points}" />${dots}</svg><div class="chart-tooltip" aria-live="polite">Arahkan ke titik chart</div></div>`;
+  }
+
+  function bindChartInteractions() {
+    document.querySelectorAll('[data-chart-index]').forEach((item) => {
+      const activate = () => { const root = item.closest('.pie-interactive, .line-chart-wrap'); root?.querySelectorAll('[data-chart-index]').forEach((node) => node.classList.toggle('is-active', node.dataset.chartIndex === item.dataset.chartIndex)); const tooltip = root?.querySelector('.chart-tooltip'); if (tooltip) tooltip.textContent = `${item.dataset.label}: ${item.dataset.total} prestasi`; };
+      item.addEventListener('mouseenter', activate); item.addEventListener('focus', activate);
+    });
   }
 
   async function refreshPending() {
@@ -79,12 +110,16 @@
     });
   }
 
-  window.addEventListener('hashchange', () => render(location.hash.replace('#', '') || 'dashboard'));
+  function currentView() { return (location.hash.replace('#', '').split('?')[0] || 'dashboard'); }
+  window.addEventListener('hashchange', () => render(currentView()));
 
   /* ---------- DASHBOARD ---------- */
   routes.dashboard = async () => {
-    const stats = await api.get('/api/admin/stats');
-    const latest = await api.get('/api/admin/submissions?per_page=5');
+    const [stats, latest, activity] = await Promise.all([
+      api.get('/api/admin/stats'),
+      api.get('/api/admin/submissions?per_page=5'),
+      api.get('/api/admin/activity-logs?per_page=5'),
+    ]);
     greeting.classList.add('greeting-identity');
     greeting.innerHTML = `
       <span class="identity-avatar" aria-hidden="true">
@@ -114,10 +149,10 @@
           <span class="stat-ico"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg></span>
           <b>${stats.achievements}</b><span>Prestasi</span>
         </div>
-        <div class="stat warn">
+        <button class="stat stat-action warn" data-go="verifikasi?status=pending" type="button" aria-label="Buka ${stats.pending} pengajuan menunggu verifikasi">
           <span class="stat-ico"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span>
-          <b>${stats.pending}</b><span>Menunggu</span>
-        </div>
+          <b>${stats.pending}</b><span>Menunggu</span><small>Lihat antrean <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></small>
+        </button>
         <div class="stat accent">
           <span class="stat-ico"><svg class="ico" aria-hidden="true"><use href="#i-verified"/></svg></span>
           <b>${stats.verified}</b><span>Terverifikasi</span>
@@ -131,14 +166,14 @@
         <div class="panel-head">
           <div><h2>Prestasi per kategori</h2><p class="muted">Sebaran pengajuan berdasarkan kategori.</p></div>
         </div>
-        ${bars(stats.achievements_by_category, 'category')}
+        ${pieChart(stats.achievements_by_category, 'category')}
       </section>
       <div class="grid-2">
         <section class="panel">
           <div class="panel-head">
             <div><h2>Prestasi per tahun</h2><p class="muted">Tren pencapaian dari tahun ke tahun.</p></div>
           </div>
-          ${bars(stats.achievements_by_year, 'year')}
+          ${yearLineChart(stats.achievements_by_year, 'year')}
         </section>
         <section class="panel">
           <div class="panel-head">
@@ -150,16 +185,38 @@
             : '<div class="empty">Belum ada data.</div>'}
         </section>
       </div>
-      <section class="panel" style="margin-top:18px">
+      <section class="panel ranking-panel" style="margin-top:18px">
         <div class="panel-head">
-          <div><h2>Pengajuan terbaru</h2><p class="muted">Lima pengajuan terakhir yang masuk.</p></div>
-          <button class="btn ghost small" data-go="verifikasi" type="button">Lihat semua <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <div><h2>Ranking mahasiswa</h2><p class="muted">Berdasarkan jumlah prestasi yang telah terverifikasi.</p></div>
         </div>
-        <div id="recent"></div>
-      </section>`;
+        <div class="ranking-list">${(stats.student_ranking || []).length ? stats.student_ranking.map((row, index) => `
+          <div class="ranking-item">
+            <strong class="ranking-number">${index + 1}</strong>
+            <div class="student-avatar">${row.photo ? `<img src="${api.baseUrl}/uploads/${escapeHtml(row.photo)}" alt="" />` : escapeHtml((row.name || '?').trim().charAt(0).toUpperCase())}</div>
+            <div class="ranking-student"><b>${escapeHtml(row.name)}</b><span class="muted">${escapeHtml(row.nim || '—')} · ${escapeHtml(row.study_program || 'Belum diisi')}</span></div>
+            <strong class="ranking-total">${row.verified_achievements}<small> prestasi</small></strong>
+          </div>`).join('') : '<div class="empty">Belum ada prestasi terverifikasi.</div>'}</div>
+      </section>
+      <div class="grid-2" style="margin-top:18px">
+        <section class="panel">
+          <div class="panel-head">
+            <div><h2>Pengajuan terbaru</h2><p class="muted">Lima pengajuan terakhir yang masuk.</p></div>
+            <button class="btn ghost small" data-go="verifikasi" type="button">Lihat semua <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+          <div id="recent"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head">
+            <div><h2>Aktivitas terbaru</h2><p class="muted">Lima aksi terakhir di sistem.</p></div>
+            <button class="btn ghost small" data-go="aktivitas" type="button">Lihat semua <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+          <div id="recent-activity"></div>
+        </section>
+      </div>`;
 
     host.querySelectorAll('[data-go]').forEach((btn) =>
       btn.addEventListener('click', () => { location.hash = '#' + btn.dataset.go; }));
+    bindChartInteractions();
 
     const recent = document.getElementById('recent');
     recent.innerHTML = latest.items.length
@@ -171,29 +228,65 @@
           <td>${statusBadge(row.verification_status)}</td>
         </tr>`).join('')}</tbody></table>`
       : '<div class="empty">Belum ada pengajuan.</div>';
+
+    const recentActivity = document.getElementById('recent-activity');
+    recentActivity.innerHTML = activity.items.length
+      ? `<div class="activity-list">${activity.items.map((row) => `
+          <div class="activity-item">
+            <span class="activity-dot" aria-hidden="true"></span>
+            <div><b>${escapeHtml(row.description || row.action)}</b><span class="muted">${escapeHtml(row.user_name || 'Sistem')} · ${formatDate(row.created_at)}</span></div>
+          </div>`).join('')}</div>`
+      : '<div class="empty">Belum ada aktivitas tercatat.</div>';
   };
 
   /* ---------- VERIFIKASI ---------- */
   routes.verifikasi = async () => {
-    const state = { page: 1, status: 'pending', kind: '', search: '' };
-    greeting.textContent = 'Tinjau bukti, lalu verifikasi atau tolak dengan alasan.';
+    const params = new URLSearchParams(location.hash.split('?')[1] || '');
+    const state = { page: 1, status: params.get('status') || 'pending', kind: '', category: '', year: '', startDate: '', endDate: '', trainingType: '', search: '' };
+    const stats = await api.get('/api/admin/stats');
+    const kindCount = stats.submissions_by_kind || {};
+    // Year picker selalu memiliki pilihan yang masuk akal meskipun belum ada data
+    // pada tahun tertentu. Tahun yang ada di database digabung dengan rentang
+    // dinamis mulai tahun berjalan hingga 10 tahun sebelumnya.
+    const currentYear = new Date().getFullYear();
+    const recentYears = Array.from({ length: 11 }, (_, index) => currentYear - index);
+    const availableYears = (rows) => [...new Set([
+      ...recentYears,
+      ...(rows || []).map((row) => Number(row.year)).filter((year) => year >= 2000),
+    ])].sort((a, b) => b - a);
+    const achievementYears = availableYears(stats.achievements_by_year);
+    const trainingYears = availableYears(stats.trainings_by_year);
+    greeting.textContent = 'Pilih jenis pengajuan, tinjau bukti, lalu verifikasi atau tolak dengan alasan.';
 
     host.innerHTML = `
       <section class="panel accent">
         <div class="panel-head">
-          <div><h2>Antrean verifikasi</h2><p class="muted">Tinjau bukti, lalu verifikasi atau tolak dengan alasan.</p></div>
+          <div><h2>Antrean verifikasi</h2><p class="muted">Tentukan jenis pengajuan terlebih dahulu. Kategori hanya berlaku untuk Prestasi.</p></div>
         </div>
-        <div class="filters">
+        <div class="verification-help">
+          <b>Jenis pengajuan</b>
+          <span>Prestasi: pencapaian mahasiswa yang menghasilkan penghargaan.</span>
+          <span>Organisasi: keikutsertaan atau peran dalam organisasi/kepanitiaan.</span>
+          <span>Pelatihan &amp; Seminar: keikutsertaan dalam pelatihan, seminar, workshop, atau webinar.</span>
+        </div>
+        <div class="kind-tabs" role="group" aria-label="Jenis pengajuan">
+          <button type="button" class="kind-tab active" data-kind="">Semua <b>${stats.pending || 0}</b></button>
+          <button type="button" class="kind-tab" data-kind="achievement">Prestasi <b>${kindCount.achievement || 0}</b></button>
+          <button type="button" class="kind-tab" data-kind="organization">Organisasi <b>${kindCount.organization || 0}</b></button>
+          <button type="button" class="kind-tab" data-kind="training">Pelatihan &amp; Seminar <b>${kindCount.training || 0}</b></button>
+        </div>
+        <div class="filters verification-filters">
           <div class="search-wrap">
             <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
-            <input type="text" id="v-search" placeholder="Cari judul…" aria-label="Cari judul pengajuan" />
+            <input type="text" id="v-search" placeholder="Cari nama mahasiswa, NIM, atau judul pengajuan..." aria-label="Cari pengajuan" />
           </div>
-          <select id="v-kind" aria-label="Filter jenis">
-            <option value="">Semua jenis</option>
-            <option value="achievement">Prestasi</option>
-            <option value="organization">Organisasi</option>
-            <option value="training">Pelatihan</option>
+          <select id="v-category" aria-label="Filter kategori prestasi" hidden>
+            <option value="">Semua kategori</option>${options(CATEGORIES)}
           </select>
+          <div class="filter-control filter-year year-picker-wrap" id="v-year-wrap" hidden><button type="button" class="year-picker-trigger" id="v-year-trigger" aria-haspopup="dialog" aria-expanded="false">Semua tahun</button><div class="year-picker" id="v-year-picker" role="dialog" aria-label="Pilih tahun prestasi" hidden></div></div>
+          <div class="period-filter" id="v-period-wrap" hidden><span>Periode organisasi</span><div><label for="v-start-date">Periode mulai<input type="date" id="v-start-date" aria-label="Periode mulai organisasi" /></label><label for="v-end-date">Periode selesai<input type="date" id="v-end-date" aria-label="Periode selesai organisasi" /></label></div></div>
+          <div class="filter-control filter-year year-picker-wrap" id="v-training-year-wrap" hidden><button type="button" class="year-picker-trigger" id="v-training-year-trigger" aria-haspopup="dialog" aria-expanded="false">Semua tahun</button><div class="year-picker" id="v-training-year-picker" role="dialog" aria-label="Pilih tahun kegiatan" hidden></div></div>
+          <select id="v-training-type" aria-label="Filter jenis kegiatan" hidden><option value="">Semua jenis kegiatan</option><option value="Pelatihan">Pelatihan</option><option value="Seminar">Seminar</option></select>
           <select id="v-status" aria-label="Filter status">
             <option value="pending">Menunggu Verifikasi</option>
             <option value="verified">Terverifikasi</option>
@@ -205,27 +298,50 @@
       </section>`;
 
     const body = document.getElementById('v-body');
+    document.getElementById('v-status').value = state.status;
 
     async function load() {
       body.innerHTML = '<div class="empty">Memuat…</div>';
       const params = new URLSearchParams({ page: state.page, per_page: 10 });
       if (state.status) params.set('status', state.status);
       if (state.kind) params.set('kind', state.kind);
+      if (state.category && state.kind === 'achievement') params.set('category', state.category);
+      if (state.year && (state.kind === 'achievement' || state.kind === 'training')) params.set('year', state.year);
+      if (state.startDate && state.kind === 'organization') params.set('start_date', state.startDate);
+      if (state.endDate && state.kind === 'organization') params.set('end_date', state.endDate);
+      if (state.year && state.kind === 'training') params.set('year', state.year);
+      if (state.trainingType && state.kind === 'training') params.set('training_type', state.trainingType);
       if (state.search) params.set('search', state.search);
       try {
         const data = await api.get(`/api/admin/submissions?${params}`);
         if (!data.items.length) {
+          if (state.page > 1 && (data.meta.pages || 1) < state.page) {
+            state.page = Math.max(1, data.meta.pages || 1);
+            return load();
+          }
           body.innerHTML = '<div class="empty">Tidak ada pengajuan pada filter ini.</div>';
           return;
         }
+        const columns = state.kind === 'achievement'
+          ? '<th>Prestasi</th><th>Kategori</th><th>Mahasiswa</th><th>Tahun</th><th>Status</th><th>Aksi</th>'
+          : state.kind === 'organization'
+            ? '<th>Organisasi</th><th>Peran</th><th>Mahasiswa</th><th>Status</th><th>Aksi</th>'
+            : state.kind === 'training'
+              ? '<th>Kegiatan</th><th>Penyelenggara</th><th>Mahasiswa</th><th>Status</th><th>Aksi</th>'
+              : '<th>Judul</th><th>Jenis</th><th>Mahasiswa</th><th>Status</th><th>Aksi</th>';
+        const cells = (row) => state.kind === 'achievement'
+          ? `<td><b>${escapeHtml(row.title)}</b></td><td class="muted">${escapeHtml(row.category || '—')}</td><td class="muted">${escapeHtml(row.student_name)}<br>${escapeHtml(row.nim || '—')}</td><td class="muted">${row.year || '—'}</td>`
+          : state.kind === 'organization'
+            ? `<td><b>${escapeHtml(row.title)}</b></td><td class="muted">${escapeHtml(row.position || '—')}</td><td class="muted">${escapeHtml(row.student_name)}<br>${escapeHtml(row.nim || '—')}</td>`
+            : state.kind === 'training'
+              ? `<td><b>${escapeHtml(row.title)}</b></td><td class="muted">${escapeHtml(row.organizer || '—')}</td><td class="muted">${escapeHtml(row.student_name)}<br>${escapeHtml(row.nim || '—')}</td>`
+              : `<td><b>${escapeHtml(row.title)}</b>${row.rejection_reason ? `<div class="muted">${escapeHtml(row.rejection_reason)}</div>` : ''}</td><td class="muted">${KIND_LABEL[row.kind] || row.kind}</td><td class="muted">${escapeHtml(row.student_name)}<br>${escapeHtml(row.nim || '—')}</td>`;
         body.innerHTML = `
           <table>
-            <thead><tr><th>Judul</th><th>Jenis</th><th>Mahasiswa</th><th>Status</th><th>Aksi</th></tr></thead>
+            <thead><tr>${columns}</tr></thead>
             <tbody>${data.items.map((row) => `
               <tr>
-                <td><b>${escapeHtml(row.title)}</b>${row.rejection_reason ? `<div class="muted">${escapeHtml(row.rejection_reason)}</div>` : ''}</td>
-                <td class="muted">${KIND_LABEL[row.kind] || row.kind}</td>
-                <td class="muted">${escapeHtml(row.student_name)}<br>${escapeHtml(row.nim || '—')}</td>
+                ${cells(row)}
                 <td>${statusBadge(row.verification_status)}</td>
                 <td><div class="actions">
                   <button class="btn ghost small" data-review="${row.kind}:${row.id}" type="button">Tinjau</button>
@@ -235,8 +351,8 @@
           </table>
           <div class="pagination">
             <span>${data.meta.total} pengajuan · hal ${data.meta.page}/${data.meta.pages || 1}</span>
-            <button type="button" data-page="${data.meta.page - 1}" ${data.meta.page > 1 ? '' : 'disabled'}>‹</button>
-            <button type="button" data-page="${data.meta.page + 1}" ${data.meta.page < data.meta.pages ? '' : 'disabled'}>›</button>
+            <button class="pagination-arrow" type="button" data-page="${data.meta.page - 1}" aria-label="Halaman sebelumnya" ${data.meta.page > 1 ? '' : 'disabled'}>‹</button>
+            <button class="pagination-arrow" type="button" data-page="${data.meta.page + 1}" aria-label="Halaman berikutnya" ${data.meta.page < data.meta.pages ? '' : 'disabled'}>›</button>
           </div>`;
 
         body.querySelectorAll('[data-page]').forEach((btn) =>
@@ -262,9 +378,63 @@
       state.search = event.target.value.trim(); state.page = 1;
       clearTimeout(load._t); load._t = setTimeout(load, 350);
     });
-    document.getElementById('v-kind').addEventListener('change', (event) => {
-      state.kind = event.target.value; state.page = 1; load();
-    });
+    const categorySelect = document.getElementById('v-category');
+    const searchInput = document.getElementById('v-search');
+    function updateKindUI() {
+      categorySelect.hidden = state.kind !== 'achievement';
+      categorySelect.disabled = state.kind !== 'achievement';
+      document.getElementById('v-year-wrap').hidden = state.kind !== 'achievement';
+      document.getElementById('v-period-wrap').hidden = state.kind !== 'organization';
+      document.getElementById('v-training-year-wrap').hidden = state.kind !== 'training';
+      document.getElementById('v-training-type').hidden = state.kind !== 'training';
+      if (state.kind !== 'achievement') { state.category = ''; state.year = ''; document.getElementById('v-year-trigger').textContent = 'Semua tahun'; categorySelect.value = ''; }
+      if (state.kind !== 'organization') { state.startDate = ''; state.endDate = ''; document.getElementById('v-start-date').value = ''; document.getElementById('v-end-date').value = ''; }
+      if (state.kind !== 'training') { state.trainingType = ''; state.year = ''; document.getElementById('v-training-year-trigger').textContent = 'Semua tahun'; document.getElementById('v-training-type').value = ''; }
+      const labels = { achievement: 'Cari mahasiswa, NIM, judul, penyelenggara, atau deskripsi...', organization: 'Cari mahasiswa, NIM, organisasi, jabatan, atau deskripsi...', training: 'Cari mahasiswa, NIM, kegiatan, penyelenggara, atau deskripsi...' };
+      searchInput.placeholder = labels[state.kind] || 'Cari mahasiswa, NIM, atau judul pengajuan...';
+      const filterBar = document.querySelector('.verification-filters');
+      if (filterBar) {
+        filterBar.className = `filters verification-filters verification-filters--${state.kind || 'all'}`;
+      }
+      document.querySelectorAll('.kind-tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.kind === state.kind));
+    }
+    document.querySelectorAll('.kind-tab').forEach((tab) => tab.addEventListener('click', () => {
+      state.kind = tab.dataset.kind; state.category = ''; state.page = 1; updateKindUI(); load();
+    }));
+    categorySelect.addEventListener('change', (event) => { state.category = event.target.value; state.page = 1; load(); });
+    function setupYearPicker(triggerId, pickerId, years) {
+      const trigger = document.getElementById(triggerId);
+      const picker = document.getElementById(pickerId);
+      let centerYear = Number(state.year) || new Date().getFullYear();
+      const choose = (year) => { state.year = year; trigger.textContent = year || 'Semua tahun'; picker.hidden = true; trigger.setAttribute('aria-expanded', 'false'); state.page = 1; load(); };
+      const render = () => {
+        const available = years.length ? years : [new Date().getFullYear()];
+        const nearest = available.reduce((best, year) => Math.abs(year - centerYear) < Math.abs(best - centerYear) ? year : best, available[0]);
+        centerYear = nearest;
+        const gridYears = Array.from({ length: 9 }, (_, index) => centerYear - 4 + index);
+        picker.innerHTML = `
+          <button type="button" class="year-option year-all">Semua tahun</button>
+          <div class="year-picker-heading">
+            <button type="button" class="year-nav" data-step="-5" aria-label="Lima tahun sebelumnya">‹‹</button>
+            <button type="button" class="year-nav" data-step="-1" aria-label="Tahun sebelumnya">‹</button>
+            <strong>${centerYear}</strong>
+            <button type="button" class="year-nav" data-step="1" aria-label="Tahun berikutnya">›</button>
+            <button type="button" class="year-nav" data-step="5" aria-label="Lima tahun berikutnya">››</button>
+          </div>
+          <div class="year-grid">${gridYears.map((year) => `<button type="button" class="year-option${String(year) === String(state.year) ? ' selected' : ''}" data-year="${year}">${year}</button>`).join('')}</div>`;
+        picker.querySelector('.year-all').addEventListener('click', () => choose(''));
+        picker.querySelectorAll('[data-year]').forEach((button) => button.addEventListener('click', () => choose(button.dataset.year)));
+        picker.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => { centerYear += Number(button.dataset.step); render(); }));
+      };
+      render();
+      trigger.addEventListener('click', () => { picker.hidden = !picker.hidden; trigger.setAttribute('aria-expanded', String(!picker.hidden)); });
+    }
+    setupYearPicker('v-year-trigger', 'v-year-picker', achievementYears);
+    setupYearPicker('v-training-year-trigger', 'v-training-year-picker', trainingYears);
+    document.getElementById('v-start-date').addEventListener('change', (event) => { state.startDate = event.target.value; state.page = 1; load(); });
+    document.getElementById('v-end-date').addEventListener('change', (event) => { state.endDate = event.target.value; state.page = 1; load(); });
+    document.getElementById('v-training-type').addEventListener('change', (event) => { state.trainingType = event.target.value; state.page = 1; load(); });
+    updateKindUI();
     document.getElementById('v-status').addEventListener('change', (event) => {
       state.status = event.target.value; state.page = 1; load();
     });
@@ -362,56 +532,322 @@
   }
 
   /* ---------- DATA MAHASISWA ---------- */
+  async function openStudentDetail(studentId) {
+    try {
+      const student = await api.get(`/api/admin/students/${studentId}/detail`);
+      const avatar = student.photo
+        ? `<img src="${api.baseUrl}/uploads/${escapeHtml(student.photo)}" alt="Foto ${escapeHtml(student.name)}" />`
+        : escapeHtml((student.name || '?').trim().charAt(0).toUpperCase());
+      const status = (value) => statusBadge(value);
+      const achievementRows = student.achievements?.length ? student.achievements.map((item) => `<tr><td><b>${escapeHtml(item.title)}</b></td><td>${escapeHtml(item.category || '—')}</td><td>${item.year || '—'}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="4"><div class="empty">Belum ada data prestasi.</div></td></tr>';
+      const organizationRows = student.organizations?.length ? student.organizations.map((item) => `<tr><td><b>${escapeHtml(item.organization_name)}</b></td><td>${escapeHtml(item.position || '—')}</td><td>${escapeHtml(item.start_date || '—')} – ${escapeHtml(item.end_date || '—')}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="4"><div class="empty">Belum ada data organisasi.</div></td></tr>';
+      const trainingRows = student.trainings?.length ? student.trainings.map((item) => `<tr><td><b>${escapeHtml(item.title)}</b></td><td>${escapeHtml(item.type || '—')}</td><td>${escapeHtml(item.organizer || '—')} · ${escapeHtml(item.event_date || '—')}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="4"><div class="empty">Belum ada data pelatihan & seminar.</div></td></tr>';
+      const modal = openModal(`<div class="modal-head"><div><span class="modal-kicker">PROFIL MAHASISWA</span><h2>Detail mahasiswa</h2><p class="muted">Profil dan seluruh data pengajuan mahasiswa.</p></div><button class="modal-close" type="button" aria-label="Tutup">×</button></div>
+        <div class="student-detail-head"><div class="student-avatar student-detail-avatar">${avatar}</div><div><h3>${escapeHtml(student.name)}</h3><p class="muted">${escapeHtml(student.nim || '—')} · ${escapeHtml(student.study_program || 'Belum diisi')} · Angkatan ${student.generation || '—'}</p><p class="muted">${escapeHtml(student.email || '')}</p></div></div>
+        <div class="student-detail-stats"><span><b>${student.achievements?.length || 0}</b> Prestasi</span><span><b>${student.organizations?.length || 0}</b> Organisasi</span><span><b>${student.trainings?.length || 0}</b> Pelatihan & Seminar</span></div>
+        <section class="detail-section"><h3>Prestasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Judul</th><th>Kategori</th><th>Tahun</th><th>Status</th></tr></thead><tbody>${achievementRows}</tbody></table></div></section>
+        <section class="detail-section"><h3>Organisasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Organisasi</th><th>Peran</th><th>Periode</th><th>Status</th></tr></thead><tbody>${organizationRows}</tbody></table></div></section>
+        <section class="detail-section"><h3>Pelatihan & Seminar</h3><div class="detail-table-wrap"><table><thead><tr><th>Kegiatan</th><th>Jenis</th><th>Penyelenggara / Tanggal</th><th>Status</th></tr></thead><tbody>${trainingRows}</tbody></table></div></section>`);
+      modal.querySelector('.modal-close').addEventListener('click', closeModal);
+    } catch (error) { toast(error.message, 'error'); }
+  }
+
   routes.mahasiswa = async () => {
-    const state = { page: 1, search: '' };
-    greeting.textContent = 'Daftar seluruh mahasiswa terdaftar.';
+    const state = { page: 1, search: '', kind: '', category: '', year: '', generation: '', training_type: '', start_date: '', end_date: '', study_program: '', favorites_only: false };
+    greeting.textContent = 'Cari mahasiswa dan prestasi dengan satu pencarian global.';
+    let studyPrograms = [];
+    try { studyPrograms = (await api.get('/api/admin/study-programs')).items || []; } catch { /* filter tetap bisa digunakan */ }
 
     host.innerHTML = `
       <section class="panel accent">
         <div class="panel-head">
-          <div><h2>Data mahasiswa</h2><p class="muted">Daftar seluruh mahasiswa terdaftar.</p></div>
-        </div>
-        <div class="filters">
-          <div class="search-wrap">
-            <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
-            <input type="text" id="m-search" placeholder="Cari nama, email, atau NIM…" aria-label="Cari mahasiswa" />
+          <div><h2>Data mahasiswa</h2><p class="muted">Cari nama, email, NIM, program studi, atau informasi prestasi. Gunakan kategori dan tahun untuk mempersempit hasil.</p></div>
+          <div class="export-menu-wrap">
+            <button class="btn ghost small export-trigger" id="m-export" type="button" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Ekspor <span class="export-caret" aria-hidden="true"></span></button>
+            <div class="export-menu" id="m-export-menu" hidden>
+              <button type="button" data-student-export="csv"><span>.CSV</span><small>Data tabel</small></button>
+              <button type="button" data-student-export="excel"><span>Excel</span><small>Format spreadsheet</small></button>
+              <button type="button" data-student-export="pdf"><span>PDF</span><small>Siap dicetak</small></button>
+            </div>
           </div>
+        </div>
+        <div class="filters student-filters">
+          <div class="search-wrap" id="m-search-wrap">
+            <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="text" id="m-search" placeholder="Cari nama, email, atau NIM..." aria-label="Cari nama, email, atau NIM" />
+          </div>
+          <select id="m-kind" aria-label="Jenis data"><option value="">Semua data</option><option value="achievement">Prestasi</option><option value="organization">Organisasi</option><option value="training">Pelatihan & Seminar</option></select>
+          <div class="filter-year year-picker-wrap" id="m-generation-wrap"><button type="button" class="year-picker-trigger" id="m-generation-trigger" aria-haspopup="dialog" aria-expanded="false">Semua angkatan</button><div class="year-picker" id="m-generation-picker" role="dialog" aria-label="Pilih tahun angkatan" hidden></div></div>
+          <select id="m-category" aria-label="Filter kategori prestasi"><option value="">Semua kategori</option>${options(CATEGORIES)}</select>
+          <div class="filter-year year-picker-wrap" id="m-year-wrap">
+            <button type="button" class="year-picker-trigger" id="m-year-trigger" aria-haspopup="dialog" aria-expanded="false">Semua tahun</button>
+            <div class="year-picker" id="m-year-picker" role="dialog" aria-label="Pilih tahun prestasi" hidden></div>
+          </div>
+          <div class="period-filter" id="m-organization-period" hidden><label>Periode mulai<input type="date" id="m-start-date" /></label><label>Periode selesai<input type="date" id="m-end-date" /></label></div>
+          <select id="m-training-type" aria-label="Jenis kegiatan" hidden><option value="">Semua jenis kegiatan</option><option>Pelatihan</option><option>Seminar</option></select>
+          <select id="m-study-program" aria-label="Filter program studi">
+            <option value="">Semua program studi</option>${studyPrograms.map((program) => `<option value="${escapeHtml(program)}">${escapeHtml(program)}</option>`).join('')}
+          </select>
+          <div class="student-filter-actions"><label class="check-control"><input type="checkbox" id="m-favorites" /> Favorit</label><button class="btn ghost" id="m-reset" type="button">Reset filter</button></div>
         </div>
         <div id="m-body"></div>
       </section>`;
 
     const body = document.getElementById('m-body');
-    async function load() {
-      body.innerHTML = '<div class="empty">Memuat…</div>';
-      const params = new URLSearchParams({ page: state.page, per_page: 15 });
+    const kindSelect = document.getElementById('m-kind');
+    const searchWrap = document.getElementById('m-search-wrap');
+    const generationWrap = document.getElementById('m-generation-wrap');
+    const generationTrigger = document.getElementById('m-generation-trigger');
+    const generationPicker = document.getElementById('m-generation-picker');
+    const categorySelect = document.getElementById('m-category');
+    const yearWrap = document.getElementById('m-year-wrap');
+    const organizationPeriod = document.getElementById('m-organization-period');
+    const trainingType = document.getElementById('m-training-type');
+    const startDate = document.getElementById('m-start-date');
+    const endDate = document.getElementById('m-end-date');
+    const yearTrigger = document.getElementById('m-year-trigger');
+    const yearPicker = document.getElementById('m-year-picker');
+    let yearCenter = new Date().getFullYear();
+    function renderStudentYearPicker() {
+      const gridYears = Array.from({ length: 9 }, (_, index) => yearCenter - 4 + index);
+      yearPicker.innerHTML = `<button type="button" class="year-option year-all">Semua tahun</button>
+        <div class="year-picker-heading">
+          <button type="button" class="year-nav" data-student-year-step="-5" aria-label="Lima tahun sebelumnya">‹‹</button>
+          <button type="button" class="year-nav" data-student-year-step="-1" aria-label="Tahun sebelumnya">‹</button>
+          <strong>${yearCenter}</strong>
+          <button type="button" class="year-nav" data-student-year-step="1" aria-label="Tahun berikutnya">›</button>
+          <button type="button" class="year-nav" data-student-year-step="5" aria-label="Lima tahun berikutnya">››</button>
+        </div>
+        <div class="year-grid">${gridYears.map((year) => `<button type="button" class="year-option${String(year) === String(state.year) ? ' selected' : ''}" data-student-year="${year}">${year}</button>`).join('')}</div>`;
+      yearPicker.querySelector('.year-all').addEventListener('click', () => chooseStudentYear(''));
+      yearPicker.querySelectorAll('[data-student-year]').forEach((button) => button.addEventListener('click', () => chooseStudentYear(button.dataset.studentYear)));
+      yearPicker.querySelectorAll('[data-student-year-step]').forEach((button) => button.addEventListener('click', () => { yearCenter += Number(button.dataset.studentYearStep); renderStudentYearPicker(); }));
+    }
+    function chooseStudentYear(year) {
+      state.year = year;
+      yearTrigger.textContent = year || 'Semua tahun';
+      yearPicker.hidden = true;
+      yearTrigger.setAttribute('aria-expanded', 'false');
+      state.page = 1;
+      load();
+    }
+    renderStudentYearPicker();
+    const generationYears = Array.from({ length: 9 }, (_, index) => new Date().getFullYear() - 4 + index);
+    generationPicker.innerHTML = `<button type="button" class="year-option year-all">Semua angkatan</button><div class="year-grid">${generationYears.map((year) => `<button type="button" class="year-option${String(year) === String(state.generation) ? ' selected' : ''}" data-generation-year="${year}">${year}</button>`).join('')}</div>`;
+    generationPicker.querySelector('.year-all').addEventListener('click', () => chooseGeneration(''));
+    generationPicker.querySelectorAll('[data-generation-year]').forEach((button) => button.addEventListener('click', () => chooseGeneration(button.dataset.generationYear)));
+    function chooseGeneration(year) {
+      state.generation = year;
+      generationTrigger.textContent = year || 'Semua angkatan';
+      generationPicker.hidden = true;
+      generationTrigger.setAttribute('aria-expanded', 'false');
+      state.page = 1;
+      load();
+    }
+    generationTrigger.addEventListener('click', () => { generationPicker.hidden = !generationPicker.hidden; generationTrigger.setAttribute('aria-expanded', String(!generationPicker.hidden)); });
+    yearTrigger.addEventListener('click', () => { yearPicker.hidden = !yearPicker.hidden; yearTrigger.setAttribute('aria-expanded', String(!yearPicker.hidden)); });
+
+    function studentQuery(perPage = 100, page = 1) {
+      const params = new URLSearchParams({ page, per_page: perPage });
       if (state.search) params.set('search', state.search);
+      if (state.kind) params.set('kind', state.kind);
+      if (state.generation) params.set('generation', state.generation);
+      if (state.category) params.set('category', state.category);
+      if (state.training_type) params.set('training_type', state.training_type);
+      if (state.start_date) params.set('start_date', state.start_date);
+      if (state.end_date) params.set('end_date', state.end_date);
+      if (state.year) params.set('year', state.year);
+      if (state.study_program) params.set('study_program', state.study_program);
+      if (state.favorites_only) params.set('favorites_only', 'true');
+      return params;
+    }
+
+    async function load() {
+      body.innerHTML = '<div class="empty">Memuat...</div>';
+      const params = studentQuery(15, state.page);
       try {
         const data = await api.get(`/api/admin/students?${params}`);
         if (!data.items.length) { body.innerHTML = '<div class="empty">Tidak ada mahasiswa.</div>'; return; }
+        const typeConfig = state.kind === 'achievement'
+          ? { heading: 'Prestasi cocok', cell: (row) => `<b>${row.matching_achievements || 0}</b><div class="muted">prestasi</div>${row.matching_achievement_titles ? `<div class="muted achievement-match">${escapeHtml(row.matching_achievement_titles.split('||').join(' · '))}</div>` : ''}` }
+          : state.kind === 'organization'
+            ? { heading: 'Organisasi', cell: (row) => `<b>${row.organization_count || 0}</b><div class="muted">organisasi</div>${row.organization_titles ? `<div class="muted achievement-match">${escapeHtml(row.organization_titles.split('||').join(' · '))}</div>` : ''}` }
+            : state.kind === 'training'
+              ? { heading: 'Pelatihan & Seminar', cell: (row) => `<b>${row.training_count || 0}</b><div class="muted">kegiatan</div>${row.training_titles ? `<div class="muted achievement-match">${escapeHtml(row.training_titles.split('||').join(' · '))}</div>` : ''}` }
+              : { heading: 'Total pencapaian', cell: (row) => `<div class="data-summary"><span>${row.matching_achievements || row.achievement_count || 0} prestasi</span><span>${row.organization_count || 0} organisasi</span><span>${row.training_count || 0} pelatihan</span></div>` };
         body.innerHTML = `
           <table>
-            <thead><tr><th>Nama</th><th>NIM</th><th>Program Studi</th><th>Angkatan</th><th></th></tr></thead>
+            <thead><tr><th>Nama</th><th>NIM</th><th>Program Studi</th><th>Angkatan</th><th>${typeConfig.heading}</th><th></th></tr></thead>
             <tbody>${data.items.map((row) => `<tr>
-              <td><b>${escapeHtml(row.name)}</b><div class="muted">${escapeHtml(row.email)}</div></td>
+              <td><div class="student-cell"><div class="student-avatar">${row.photo ? `<img src="${api.baseUrl}/uploads/${escapeHtml(row.photo)}" alt="" />` : escapeHtml((row.name || '?').trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(row.name)}</b><div class="muted">${escapeHtml(row.email)}</div></div></div></td>
               <td>${escapeHtml(row.nim)}</td>
               <td class="muted">${escapeHtml(row.study_program || '—')}</td>
               <td class="muted">${row.generation || '—'}</td>
-              <td><a class="btn ghost small" href="portfolio.html?u=${encodeURIComponent(row.slug)}" target="_blank" rel="noopener">Portofolio</a></td>
+              <td>${typeConfig.cell(row)}</td>
+              <td><div class="actions"><button class="btn small" type="button" data-detail="${row.id}">Detail</button><button class="btn ghost small favorite-btn" type="button" data-favorite="${row.id}" data-active="${row.is_favorite ? 'true' : 'false'}"><span class="favorite-star" aria-hidden="true">${row.is_favorite ? '★' : '☆'}</span> ${row.is_favorite ? 'Favorit' : 'Simpan'}</button><a class="btn ghost small" href="portfolio.html?u=${encodeURIComponent(row.slug)}" target="_blank" rel="noopener">Portofolio</a></div></td>
             </tr>`).join('')}</tbody>
           </table>
           <div class="pagination">
             <span>${data.meta.total} mahasiswa · hal ${data.meta.page}/${data.meta.pages || 1}</span>
-            <button type="button" data-page="${data.meta.page - 1}" ${data.meta.page > 1 ? '' : 'disabled'}>‹</button>
-            <button type="button" data-page="${data.meta.page + 1}" ${data.meta.page < data.meta.pages ? '' : 'disabled'}>›</button>
+            <button class="pagination-arrow" type="button" data-page="${data.meta.page - 1}" aria-label="Halaman sebelumnya" ${data.meta.page > 1 ? '' : 'disabled'}>‹</button>
+            <button class="pagination-arrow" type="button" data-page="${data.meta.page + 1}" aria-label="Halaman berikutnya" ${data.meta.page < data.meta.pages ? '' : 'disabled'}>›</button>
           </div>`;
         body.querySelectorAll('[data-page]').forEach((btn) =>
           btn.addEventListener('click', () => { state.page = Number(btn.dataset.page); load(); }));
+        body.querySelectorAll('[data-detail]').forEach((btn) => btn.addEventListener('click', () => openStudentDetail(Number(btn.dataset.detail))));
+        body.querySelectorAll('[data-favorite]').forEach((btn) => btn.addEventListener('click', async () => {
+          try {
+            const result = btn.dataset.active === 'true'
+              ? await api.del(`/api/admin/students/${btn.dataset.favorite}/favorite`)
+              : await api.post(`/api/admin/students/${btn.dataset.favorite}/favorite`);
+            if (result && result.logged === false) toast('Mahasiswa sudah ada di favorit.', 'info');
+            load();
+          } catch (error) { toast(error.message, 'error'); }
+        }));
       } catch (error) { body.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`; }
     }
 
+    const queueLoad = () => { state.page = 1; clearTimeout(load._t); load._t = setTimeout(load, 350); };
+    updateStudentKindUI();
     document.getElementById('m-search').addEventListener('input', (event) => {
-      state.search = event.target.value.trim(); state.page = 1;
-      clearTimeout(load._t); load._t = setTimeout(load, 350);
+      state.search = event.target.value.trim(); queueLoad();
+    });
+    function updateStudentKindUI() {
+      const kind = kindSelect.value;
+      state.kind = kind;
+      const hasDataType = Boolean(kind);
+      searchWrap.hidden = false;
+      generationWrap.hidden = hasDataType;
+      categorySelect.hidden = !hasDataType || kind !== 'achievement';
+      yearWrap.hidden = !hasDataType || (kind !== 'achievement' && kind !== 'training');
+      organizationPeriod.hidden = !hasDataType || kind !== 'organization';
+      trainingType.hidden = !hasDataType || kind !== 'training';
+      if (hasDataType) state.generation = '';
+      if (kind !== 'achievement') state.category = '';
+      if (kind === 'organization') state.year = '';
+      if (kind !== 'organization') { state.start_date = ''; state.end_date = ''; }
+      if (kind !== 'training') state.training_type = '';
+      queueLoad();
+    }
+    kindSelect.addEventListener('change', updateStudentKindUI);
+    document.getElementById('m-category').addEventListener('change', (event) => { state.category = event.target.value; queueLoad(); });
+    trainingType.addEventListener('change', (event) => { state.training_type = event.target.value; queueLoad(); });
+    startDate.addEventListener('change', (event) => { state.start_date = event.target.value; queueLoad(); });
+    endDate.addEventListener('change', (event) => { state.end_date = event.target.value; queueLoad(); });
+
+    document.getElementById('m-study-program').addEventListener('change', (event) => {
+      state.study_program = event.target.value; queueLoad();
+    });
+    document.getElementById('m-favorites').addEventListener('change', (event) => {
+      state.favorites_only = event.target.checked; queueLoad();
+    });
+    const studentExportTrigger = document.getElementById('m-export');
+    const studentExportMenu = document.getElementById('m-export-menu');
+    studentExportTrigger.addEventListener('click', () => {
+      studentExportMenu.hidden = !studentExportMenu.hidden;
+      studentExportTrigger.setAttribute('aria-expanded', String(!studentExportMenu.hidden));
+    });
+    function downloadStudentExport(content, filename, type) {
+      const url = URL.createObjectURL(new Blob([content], { type }));
+      const link = document.createElement('a'); link.href = url; link.download = filename; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    function studentCsvValue(value) { return `"${String(value ?? '').replaceAll('"', '""')}"`; }
+    async function exportStudents(format) {
+      const items = [];
+      let page = 1;
+      do {
+        const data = await api.get(`/api/admin/students?${studentQuery(100, page)}`);
+        items.push(...(data.items || []));
+        if (!data.meta?.has_next) break;
+        page += 1;
+      } while (page < 1000);
+      const exportConfig = state.kind === 'achievement'
+        ? {
+            headers: ['Nama', 'Email', 'NIM', 'Program Studi', 'Angkatan', 'Jumlah Prestasi', 'Prestasi', 'Favorit'],
+            values: (row) => [row.name, row.email, row.nim, row.study_program, row.generation,
+              row.matching_achievements || 0, row.matching_achievement_titles ? row.matching_achievement_titles.split('||').join('; ') : '—', row.is_favorite ? 'Ya' : 'Tidak'],
+          }
+        : state.kind === 'organization'
+          ? {
+              headers: ['Nama', 'Email', 'NIM', 'Program Studi', 'Angkatan', 'Jumlah Organisasi', 'Organisasi', 'Favorit'],
+              values: (row) => [row.name, row.email, row.nim, row.study_program, row.generation,
+                row.organization_count || 0, row.organization_titles ? row.organization_titles.split('||').join('; ') : '—', row.is_favorite ? 'Ya' : 'Tidak'],
+            }
+          : state.kind === 'training'
+            ? {
+                headers: ['Nama', 'Email', 'NIM', 'Program Studi', 'Angkatan', 'Jumlah Pelatihan & Seminar', 'Kegiatan', 'Favorit'],
+                values: (row) => [row.name, row.email, row.nim, row.study_program, row.generation,
+                  row.training_count || 0, row.training_titles ? row.training_titles.split('||').join('; ') : '—', row.is_favorite ? 'Ya' : 'Tidak'],
+              }
+            : {
+                headers: ['Nama', 'Email', 'NIM', 'Program Studi', 'Angkatan', 'Prestasi', 'Organisasi', 'Pelatihan & Seminar', 'Favorit'],
+                values: (row) => [row.name, row.email, row.nim, row.study_program, row.generation,
+                  row.matching_achievements || row.achievement_count || 0, row.organization_count || 0, row.training_count || 0,
+                  row.is_favorite ? 'Ya' : 'Tidak'],
+              };
+      const headers = exportConfig.headers;
+      const values = items.map(exportConfig.values);
+      if (format === 'csv') {
+        downloadStudentExport(`\ufeff${[headers, ...values].map((row) => row.map(studentCsvValue).join(',')).join('\\n')}`, 'archievo-data-mahasiswa.csv', 'text/csv;charset=utf-8');
+      } else {
+        const table = [headers, ...values].map((row, index) => `<tr>${row.map((cell) => `<${index ? 'td' : 'th'}>${escapeHtml(cell)}</${index ? 'td' : 'th'}>`).join('')}</tr>`).join('');
+        if (format === 'excel') downloadStudentExport(`<html><head><meta charset="utf-8"></head><body><table border="1">${table}</table></body></html>`, 'archievo-data-mahasiswa.xls', 'application/vnd.ms-excel');
+        else {
+          // Cetak langsung dari halaman Data Mahasiswa, tanpa membuka tab/window baru.
+          const printRoot = document.createElement('div');
+          printRoot.id = 'student-print-root';
+          printRoot.innerHTML = `<h1>Data Mahasiswa</h1><p>Filter aktif · Dicetak: ${new Date().toLocaleString('id-ID')}</p><table>${table}</table>`;
+          document.body.appendChild(printRoot);
+          const printStyle = document.createElement('style');
+          printStyle.id = 'student-print-style';
+          printStyle.textContent = `
+            @page { size: auto; margin: 12mm; }
+            @media print {
+              body > *:not(#student-print-root) { display: none !important; }
+              #student-print-root { display: block !important; color: #172b4d; font: 12px Arial, sans-serif; }
+              #student-print-root h1 { font-size: 20px; }
+              #student-print-root table { width: 100%; border-collapse: collapse; }
+              #student-print-root th, #student-print-root td { border: 1px solid #ccd6e0; padding: 7px; text-align: left; }
+              #student-print-root th { background: #eef3f7; }
+            }
+          `;
+          document.head.appendChild(printStyle);
+          const cleanupPrint = () => {
+            printRoot.remove();
+            printStyle.remove();
+            window.removeEventListener('afterprint', cleanupPrint);
+          };
+          window.addEventListener('afterprint', cleanupPrint, { once: true });
+          window.print();
+        }
+      }
+      studentExportMenu.hidden = true;
+      studentExportTrigger.setAttribute('aria-expanded', 'false');
+    }
+    studentExportMenu.querySelectorAll('[data-student-export]').forEach((button) => button.addEventListener('click', async () => {
+      button.disabled = true;
+      try { await exportStudents(button.dataset.studentExport); } catch (error) { toast(error.message, 'error'); }
+      finally { button.disabled = false; }
+    }));
+
+    document.getElementById('m-reset').addEventListener('click', () => {
+      state.search = ''; state.kind = ''; state.category = ''; state.year = ''; state.generation = ''; state.training_type = '';  state.start_date = ''; state.end_date = ''; state.study_program = ''; state.favorites_only = false; state.page = 1;
+      ['m-search'].forEach((id) => { document.getElementById(id).value = ''; });
+      kindSelect.value = '';
+      generationTrigger.textContent = 'Semua angkatan';
+      generationPicker.hidden = true;
+      document.getElementById('m-category').value = '';
+      trainingType.value = '';
+      startDate.value = '';
+      endDate.value = '';
+      document.getElementById('m-study-program').value = '';
+      updateStudentKindUI();
+      document.getElementById('m-year-trigger').textContent = 'Semua tahun';
+      yearCenter = new Date().getFullYear();
+      renderStudentYearPicker();
+      document.getElementById('m-favorites').checked = false;
+      load();
     });
     load();
   };
@@ -493,20 +929,29 @@
   }
 
   routes.laporan = async () => {
-    const state = { page: 1 };
-    greeting.textContent = 'Kelola dan rekap prestasi seluruh mahasiswa.';
+    const state = { page: 1, kind: '', category: '', training_type: '' };
+    greeting.textContent = 'Kelola dan rekap seluruh pengajuan mahasiswa.';
 
     host.innerHTML = `
       <section class="panel accent">
         <div class="panel-head">
-          <div><h2>Laporan prestasi</h2><p class="muted">Kelola dan rekap prestasi berdasarkan periode.</p></div>
+          <div><h2>Laporan pengajuan</h2><p class="muted">Rekap prestasi, organisasi, pelatihan, dan seminar mahasiswa.</p></div>
         </div>
         <div class="filters">
           <div class="search-wrap">
             <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
-            <input type="text" id="r-search" placeholder="Cari prestasi…" aria-label="Cari prestasi" />
+            <input type="text" id="r-search" placeholder="Cari pengajuan…" aria-label="Cari prestasi" />
           </div>
-          <select id="r-year" aria-label="Filter tahun"><option value="">Semua tahun</option></select>
+          <select id="r-kind" aria-label="Jenis data"><option value="">Semua data</option><option value="achievement">Prestasi</option><option value="organization">Organisasi</option><option value="training">Pelatihan & Seminar</option></select>
+          <select id="r-category" aria-label="Kategori prestasi" hidden><option value="">Semua kategori</option>${CATEGORIES.map((item) => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join('')}</select>
+          <div class="filter-year year-picker-wrap" id="r-year-wrap">
+            <button type="button" class="year-picker-trigger" id="r-year-trigger" aria-expanded="false">Semua tahun</button>
+            <div class="year-picker" id="r-year-picker" hidden></div>
+          </div>
+          <select id="r-study-program" aria-label="Filter program studi"><option value="">Semua program studi</option></select>
+          <select id="r-training-type" aria-label="Jenis kegiatan" hidden><option value="">Semua jenis kegiatan</option><option>Pelatihan</option><option>Seminar</option></select>
+          <label class="date-filter report-date" id="r-start-wrap" for="r-start-date" hidden><span>Mulai</span><input type="date" id="r-start-date" aria-label="Periode mulai laporan" /></label>
+          <label class="date-filter report-date" id="r-end-wrap" for="r-end-date" hidden><span>Selesai</span><input type="date" id="r-end-date" aria-label="Periode selesai laporan" /></label>
           <select id="r-status" aria-label="Filter status">
             <option value="">Semua status</option>
             <option value="verified">Terverifikasi</option>
@@ -514,7 +959,15 @@
             <option value="rejected">Ditolak</option>
           </select>
           <div class="actions">
-            <button class="btn ghost small" id="r-export" type="button"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Ekspor CSV</button>
+            <button class="btn ghost small" id="r-reset" type="button">Reset filter</button>
+            <div class="export-menu-wrap">
+              <button class="btn ghost small export-trigger" id="r-export" type="button" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Ekspor <span class="export-caret" aria-hidden="true"></span></button>
+              <div class="export-menu" id="r-export-menu" hidden>
+                <button type="button" data-export-format="csv"><span>.CSV</span><small>Data tabel</small></button>
+                <button type="button" data-export-format="excel"><span>Excel</span><small>Format spreadsheet</small></button>
+                <button type="button" data-export-format="pdf"><span>PDF</span><small>Siap dicetak</small></button>
+              </div>
+            </div>
             <button class="btn" id="r-add" type="button"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Tambah prestasi</button>
           </div>
         </div>
@@ -522,13 +975,53 @@
       </section>`;
 
     const stats = await api.get('/api/admin/stats');
-    const yearSelect = document.getElementById('r-year');
+    const yearTrigger = document.getElementById('r-year-trigger');
+    const yearPicker = document.getElementById('r-year-picker');
     const statusSelect = document.getElementById('r-status');
+    const kindSelect = document.getElementById('r-kind');
+    const categorySelect = document.getElementById('r-category');
+    const trainingTypeSelect = document.getElementById('r-training-type');
+    const studyProgramSelect = document.getElementById('r-study-program');
+    const yearWrap = document.getElementById('r-year-wrap');
+    const startWrap = document.getElementById('r-start-wrap');
+    const endWrap = document.getElementById('r-end-wrap');
     const searchInput = document.getElementById('r-search');
-    (stats.achievements_by_year || []).forEach((row) => {
-      yearSelect.insertAdjacentHTML('beforeend',
-        `<option value="${row.year}">${row.year || 'Tidak diketahui'} (${row.total})</option>`);
-    });
+    const startDateInput = document.getElementById('r-start-date');
+    const endDateInput = document.getElementById('r-end-date');
+    const programs = await api.get('/api/admin/study-programs');
+    (programs.items || []).forEach((program) => studyProgramSelect.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(program)}">${escapeHtml(program)}</option>`));
+    const reportYears = [...new Set([
+      ...(stats.achievements_by_year || []).map((row) => Number(row.year)).filter(Boolean),
+      ...(stats.trainings_by_year || []).map((row) => Number(row.year)).filter(Boolean),
+      new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2,
+    ])].sort((a, b) => b - a);
+    let reportYear = '';
+    let reportCenterYear = new Date().getFullYear();
+    function renderReportYearPicker() {
+      const gridYears = Array.from({ length: 9 }, (_, index) => reportCenterYear - 4 + index);
+      yearPicker.innerHTML = `<button type="button" class="year-option year-all">Semua tahun</button>
+        <div class="year-picker-heading">
+          <button type="button" class="year-nav" data-report-step="-5" aria-label="Lima tahun sebelumnya">‹‹</button>
+          <button type="button" class="year-nav" data-report-step="-1" aria-label="Tahun sebelumnya">‹</button>
+          <strong>${reportCenterYear}</strong>
+          <button type="button" class="year-nav" data-report-step="1" aria-label="Tahun berikutnya">›</button>
+          <button type="button" class="year-nav" data-report-step="5" aria-label="Lima tahun berikutnya">››</button>
+        </div>
+        <div class="year-grid">${gridYears.map((year) => `<button type="button" class="year-option${String(year) === String(reportYear) ? ' selected' : ''}" data-report-year="${year}">${year}</button>`).join('')}</div>`;
+      yearPicker.querySelector('.year-all').addEventListener('click', () => chooseReportYear(''));
+      yearPicker.querySelectorAll('[data-report-year]').forEach((button) => button.addEventListener('click', () => chooseReportYear(button.dataset.reportYear)));
+      yearPicker.querySelectorAll('[data-report-step]').forEach((button) => button.addEventListener('click', () => { reportCenterYear += Number(button.dataset.reportStep); renderReportYearPicker(); }));
+    }
+    function chooseReportYear(year) {
+      reportYear = year;
+      yearTrigger.textContent = year || 'Semua tahun';
+      yearPicker.hidden = true;
+      yearTrigger.setAttribute('aria-expanded', 'false');
+      state.page = 1;
+      load();
+    }
+    renderReportYearPicker();
+    yearTrigger.addEventListener('click', () => { yearPicker.hidden = !yearPicker.hidden; yearTrigger.setAttribute('aria-expanded', String(!yearPicker.hidden)); });
 
     const body = document.getElementById('r-body');
 
@@ -536,15 +1029,21 @@
       const params = new URLSearchParams({ page: state.page, per_page: perPage });
       const search = searchInput.value.trim();
       if (search) params.set('search', search);
-      if (yearSelect.value) params.set('year', yearSelect.value);
+      if (state.kind) params.set('kind', state.kind);
+      if (reportYear && (state.kind !== 'organization')) params.set('year', reportYear);
       if (statusSelect.value) params.set('status', statusSelect.value);
+      if (!state.kind && studyProgramSelect.value) params.set('study_program', studyProgramSelect.value);
+      if (state.category && state.kind === 'achievement') params.set('category', state.category);
+      if (state.training_type && state.kind === 'training') params.set('training_type', state.training_type);
+      if (startDateInput.value && state.kind === 'organization') params.set('start_date', startDateInput.value);
+      if (endDateInput.value && state.kind === 'organization') params.set('end_date', endDateInput.value);
       return params;
     }
 
     async function load() {
       body.innerHTML = '<div class="empty">Memuat…</div>';
       try {
-        const data = await api.get(`/api/admin/reports/achievements?${currentQuery(20)}`);
+        const data = await api.get(`/api/admin/reports/submissions?${currentQuery(20)}`);
         const rows = data.items;
         if (!rows.length) {
           if (state.page > 1 && (data.meta.pages || 1) < state.page) {
@@ -555,23 +1054,26 @@
           return;
         }
         body.innerHTML = `
-          <table>
-            <thead><tr><th>Prestasi</th><th>Mahasiswa</th><th>Status</th><th>Diverifikasi</th><th>Aksi</th></tr></thead>
+          <table class="report-table">
+            <thead><tr><th>Pengajuan</th><th>Mahasiswa</th><th>Program Studi</th><th>Jenis</th><th>Berkas</th><th>Status</th><th>Diverifikasi</th><th>Aksi</th></tr></thead>
             <tbody>${rows.map((row) => `<tr>
-              <td><b>${escapeHtml(row.title)}</b>${row.category ? `<div class="muted">${escapeHtml(row.category)} · ${escapeHtml(row.competition_level || '—')} · ${row.year || '—'}</div>` : ''}</td>
-              <td class="muted">${escapeHtml(row.student_name)} · ${escapeHtml(row.nim || '—')}</td>
+              <td><b>${escapeHtml(row.title)}</b><div class="muted">${row.year || '—'}</div></td>
+              <td><div class="student-cell"><div class="student-avatar">${row.photo ? `<img src="${api.baseUrl}/uploads/${escapeHtml(row.photo)}" alt="" />` : escapeHtml((row.student_name || '?').trim().charAt(0).toUpperCase())}</div><div><b>${escapeHtml(row.student_name)}</b><div class="muted">${escapeHtml(row.nim || '—')}</div></div></div></td>
+              <td class="report-program"><span>${escapeHtml(row.study_program || 'Belum diisi')}</span></td>
+              <td>${escapeHtml({ achievement: 'Prestasi', organization: 'Organisasi', training: 'Pelatihan & Seminar' }[row.kind] || row.kind)}</td>
+              <td>${row.documents?.length ? row.documents.map((doc) => `<div class="report-file"><span class="muted">${escapeHtml(doc.file_name)}</span><button class="btn ghost small report-view-btn" type="button" data-report-doc="${doc.id}" data-report-kind="${row.kind}" aria-label="Lihat dokumen" title="Lihat dokumen"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> Lihat</button></div>`).join('') : '<span class="muted">Tidak ada berkas</span>'}</td>
               <td>${statusBadge(row.verification_status)}</td>
               <td class="muted">${formatDate(row.verified_at)}</td>
               <td><div class="actions">
-                <button class="btn ghost small" type="button" data-edit="${row.id}">Edit</button>
-                <button class="btn danger small" type="button" data-del="${row.id}">Hapus</button>
+                <button class="btn ghost small action-btn" type="button" data-edit="${row.id}" ${row.kind === 'achievement' ? '' : 'hidden'} aria-label="Edit pengajuan" title="Edit pengajuan"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg> Edit</button>
+                <button class="btn danger small action-btn" type="button" data-del="${row.id}" data-kind="${row.kind}" aria-label="Hapus pengajuan" title="Hapus pengajuan"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg> Hapus</button>
               </div></td>
             </tr>`).join('')}</tbody>
           </table>
           <div class="pagination">
-            <span>${data.meta.total} prestasi · hal ${data.meta.page}/${data.meta.pages || 1}</span>
-            <button type="button" data-page="${data.meta.page - 1}" ${data.meta.has_prev ? '' : 'disabled'}>‹ Sebelumnya</button>
-            <button type="button" data-page="${data.meta.page + 1}" ${data.meta.has_next ? '' : 'disabled'}>Berikutnya ›</button>
+            <span>${data.meta.total} pengajuan · hal ${data.meta.page}/${data.meta.pages || 1}</span>
+            <button class="pagination-arrow" type="button" data-page="${data.meta.page - 1}" aria-label="Halaman sebelumnya" ${data.meta.has_prev ? '' : 'disabled'}>‹</button>
+            <button class="pagination-arrow" type="button" data-page="${data.meta.page + 1}" aria-label="Halaman berikutnya" ${data.meta.has_next ? '' : 'disabled'}>›</button>
           </div>`;
 
         body.querySelectorAll('[data-page]').forEach((btn) =>
@@ -586,12 +1088,31 @@
             const row = rows.find((r) => r.id === Number(btn.dataset.edit));
             openReportForm(row, load);
           }));
+        body.querySelectorAll('[data-report-doc]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              const kind = btn.dataset.reportKind;
+              const detailPath = kind === 'achievement'
+                ? `${api.baseUrl}/api/achievements/documents/${btn.dataset.reportDoc}/file`
+                : `${api.baseUrl}/api/files/admin/${kind}/${btn.dataset.reportDoc}`;
+              const detailResponse = await fetch(detailPath, { headers: { Authorization: `Bearer ${auth.token}` } });
+              const detail = await detailResponse.json();
+              if (!detailResponse.ok) throw new Error(detail.detail || 'Gagal membuka dokumen.');
+              const filePath = kind === 'achievement' ? detail.stored_name : detail.path;
+              const fileResponse = await fetch(`${api.baseUrl}/api/files/${kind === 'achievement' ? 'achievements' : ''}${kind === 'achievement' ? '/' : ''}${filePath}`, { headers: { Authorization: `Bearer ${auth.token}` } });
+              if (!fileResponse.ok) throw new Error('Dokumen tidak dapat dibuka.');
+              const url = URL.createObjectURL(await fileResponse.blob());
+              window.open(url, '_blank', 'noopener');
+              setTimeout(() => URL.revokeObjectURL(url), 60000);
+            } catch (error) { toast(error.message, 'error'); }
+          });
+        });
         body.querySelectorAll('[data-del]').forEach((btn) =>
           btn.addEventListener('click', async () => {
-            if (!(await confirmAction('Hapus prestasi ini secara permanen?'))) return;
+            if (!(await confirmAction('Hapus pengajuan ini secara permanen?'))) return;
             try {
-              await api.del(`/api/admin/reports/achievements/${btn.dataset.del}`);
-              toast('Prestasi dihapus.', 'success');
+              await api.del(`/api/admin/submissions/${btn.dataset.kind}/${btn.dataset.del}`);
+              toast('Pengajuan dihapus.', 'success');
               load(); refreshPending();
             } catch (error) { toast(error.message, 'error'); }
           }));
@@ -600,56 +1121,280 @@
       }
     }
 
+    function updateReportKindUI() {
+      const kind = kindSelect.value;
+      state.kind = kind;
+      categorySelect.hidden = kind !== 'achievement';
+      trainingTypeSelect.hidden = kind !== 'training';
+      yearWrap.hidden = kind === 'organization';
+      startWrap.hidden = kind !== 'organization';
+      endWrap.hidden = kind !== 'organization';
+      studyProgramSelect.hidden = Boolean(kind);
+      if (kind !== 'achievement') { state.category = ''; categorySelect.value = ''; }
+      if (kind !== 'training') { state.training_type = ''; trainingTypeSelect.value = ''; }
+      if (kind !== 'organization') { startDateInput.value = ''; endDateInput.value = ''; }
+      load();
+    }
+    kindSelect.addEventListener('change', updateReportKindUI);
+    document.getElementById('r-reset').addEventListener('click', () => {
+      state.page = 1; state.kind = ''; state.category = ''; state.training_type = ''; reportYear = '';
+      searchInput.value = ''; kindSelect.value = ''; categorySelect.value = ''; trainingTypeSelect.value = '';
+      studyProgramSelect.value = ''; statusSelect.value = ''; startDateInput.value = ''; endDateInput.value = '';
+      yearTrigger.textContent = 'Semua tahun';
+      updateReportKindUI();
+    });
+    categorySelect.addEventListener('change', () => { state.category = categorySelect.value; state.page = 1; load(); });
+    trainingTypeSelect.addEventListener('change', () => { state.training_type = trainingTypeSelect.value; state.page = 1; load(); });
     searchInput.addEventListener('input', () => {
       clearTimeout(load._t);
       load._t = setTimeout(() => { state.page = 1; load(); }, 350);
     });
-    yearSelect.addEventListener('change', () => { state.page = 1; load(); });
     statusSelect.addEventListener('change', () => { state.page = 1; load(); });
+    studyProgramSelect.addEventListener('change', () => { state.page = 1; load(); });
+    startDateInput.addEventListener('change', () => { state.page = 1; load(); });
+    endDateInput.addEventListener('change', () => { state.page = 1; load(); });
+    updateReportKindUI();
     document.getElementById('r-add').addEventListener('click', () => openReportForm(null, load));
-    document.getElementById('r-export').addEventListener('click', async () => {
-      const params = currentQuery(100);
-      params.delete('page');
-      params.delete('per_page');
-      const qs = params.toString();
-      try {
-        const response = await fetch(`${api.baseUrl}/api/admin/reports/achievements.csv${qs ? `?${qs}` : ''}`, {
-          headers: { Authorization: `Bearer ${auth.token}` },
-        });
-        if (!response.ok) throw new Error('Gagal mengunduh laporan.');
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'archievo-achievements.csv';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-      } catch (error) { toast(error.message, 'error'); }
+    const exportTrigger = document.getElementById('r-export');
+    const exportMenu = document.getElementById('r-export-menu');
+    exportTrigger.addEventListener('click', () => {
+      exportMenu.hidden = !exportMenu.hidden;
+      exportTrigger.setAttribute('aria-expanded', String(!exportMenu.hidden));
     });
+    function downloadText(content, filename, type) {
+      const url = URL.createObjectURL(new Blob([content], { type }));
+      const link = document.createElement('a'); link.href = url; link.download = filename; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    function csvValue(value) { const text = String(value ?? ''); return `"${text.replaceAll('"', '""')}"`; }
+    async function exportReport(format) {
+      const params = currentQuery(100); params.delete('page');
+      const data = await api.get(`/api/admin/reports/submissions?${params}`);
+      const headers = ['Pengajuan', 'Mahasiswa', 'NIM', 'Jenis', 'Tahun', 'Status', 'Berkas'];
+      const values = data.items.map((row) => [
+        row.title, row.student_name, row.nim, { achievement: 'Prestasi', organization: 'Organisasi', training: 'Pelatihan & Seminar' }[row.kind],
+        row.year || '', row.verification_status, (row.documents || []).map((doc) => doc.file_name).join('; '),
+      ]);
+      if (format === 'csv') {
+        await api.post('/api/admin/activity-logs/record', { action: 'export', table_name: 'reports', description: 'Mengekspor laporan dalam format CSV.' });
+        downloadText(`\ufeff${[headers, ...values].map((row) => row.map(csvValue).join(',')).join('\n')}`, 'archievo-laporan.csv', 'text/csv;charset=utf-8');
+      } else if (format === 'excel') {
+        await api.post('/api/admin/activity-logs/record', { action: 'export', table_name: 'reports', description: 'Mengekspor laporan dalam format Excel.' });
+        const table = [headers, ...values].map((row, index) => `<tr>${row.map((cell) => `<${index ? 'td' : 'th'}>${escapeHtml(cell)}</${index ? 'td' : 'th'}>`).join('')}</tr>`).join('');
+        downloadText(`<html><head><meta charset="utf-8"></head><body><table border="1">${table}</table></body></html>`, 'archievo-laporan.xls', 'application/vnd.ms-excel');
+      } else {
+        await api.post('/api/admin/activity-logs/record', { action: 'print', table_name: 'reports', description: 'Mencetak laporan.' });
+        const table = [headers, ...values].map((row, index) => `<tr>${row.map((cell) => `<${index ? 'td' : 'th'}>${escapeHtml(cell)}</${index ? 'td' : 'th'}>`).join('')}</tr>`).join('');
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`<html><head><title>Laporan Pengajuan Archievo</title><style>body{font:12px Arial;color:#172b4d}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd6e0;padding:7px;text-align:left}th{background:#eef3f7}</style></head><body><h1>Laporan Pengajuan</h1><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><table>${table}</table><script>window.print();<\/script></body></html>`);
+        printWindow.document.close();
+      }
+      exportMenu.hidden = true; exportTrigger.setAttribute('aria-expanded', 'false');
+    }
+    exportMenu.querySelectorAll('[data-export-format]').forEach((button) => button.addEventListener('click', async () => {
+      try { await exportReport(button.dataset.exportFormat); } catch (error) { toast(error.message, 'error'); }
+    }));
     load();
   };
 
   /* ---------- AKTIVITAS ---------- */
   routes.aktivitas = async () => {
     greeting.textContent = 'Jejak aksi penting di dalam sistem.';
-    const data = await api.get('/api/admin/activity-logs?per_page=40');
+    const state = { page: 1, role: '', action: '', feature: '', search: '', start_date: '', end_date: '' };
+
+    // Nama aksi untuk badge/filter. Badge diberi tone berbeda per jenis aksi.
+    const ACTION_LABEL = {
+      login: 'Login', logout: 'Logout', register: 'Register',
+      create: 'Tambah', update: 'Edit', delete: 'Hapus', admin_delete: 'Hapus',
+      verified: 'Verifikasi', rejected: 'Tolak', favorite_added: 'Tambah Favorit', favorite_removed: 'Hapus Favorit', export: 'Ekspor', print: 'Cetak',
+    };
+    const ACTION_CLASS = {
+      login: 'activity-badge-login', logout: 'activity-badge-logout', register: 'activity-badge-register',
+      create: 'activity-badge-create', update: 'activity-badge-update',
+      delete: 'activity-badge-delete', admin_delete: 'activity-badge-delete',
+      verified: 'activity-badge-verified', rejected: 'activity-badge-rejected',
+      favorite_added: 'activity-badge-favorite-added', favorite_removed: 'activity-badge-favorite-removed',
+      export: 'activity-badge-export', print: 'activity-badge-print',
+    };
+    const ROLE_LABEL = { admin: 'Admin', student: 'Mahasiswa' };
+    const TABLE_LABEL = {
+      achievements: 'Prestasi', organizations: 'Organisasi', trainings: 'Pelatihan & Seminar',
+      users: 'Akun', student_profiles: 'Profil', profile_contacts: 'Kontak Profil',
+      admin_favorites: 'Favorit Mahasiswa', activity_logs: 'Aktivitas Sistem', reports: 'Laporan',
+    };
+
+    // Format waktu rinci: hari, tanggal, bulan, tahun, dan jam:menit:detik.
+    function formatFullTime(value) {
+      if (!value) return '—';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      try {
+        return date.toLocaleString('id-ID', {
+          weekday: 'long', day: '2-digit', month: 'long', year: 'numeric',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+        });
+      } catch { return date.toLocaleString(); }
+    }
+
+    function currentQuery(perPage) {
+      const params = new URLSearchParams({ page: state.page, per_page: perPage });
+      if (state.role) params.set('role', state.role);
+      if (state.action) params.set('action', state.action);
+      if (state.feature) {
+        // Kirim dua nama parameter agar kompatibel dengan backend versi lama maupun baru.
+        params.set('feature', state.feature);
+        params.set('table_name', state.feature);
+        if (perPage > 30) params.set('page', '1');
+      }
+      if (state.search.trim()) params.set('search', state.search.trim());
+      if (state.start_date) params.set('start_date', state.start_date);
+      if (state.end_date) params.set('end_date', state.end_date);
+      return params;
+    }
+
     host.innerHTML = `
       <section class="panel accent">
         <div class="panel-head">
           <div><h2>Activity log</h2><p class="muted">Jejak aksi penting di dalam sistem.</p></div>
         </div>
+        <div class="filters activity-filters">
+          <input type="text" id="log-search" placeholder="Cari pengguna, NIM, atau email..." aria-label="Cari pengguna" />
+          <div class="filter-control">
+            <label for="log-role">Role</label>
+            <select id="log-role" aria-label="Filter role">
+              <option value="">Semua role</option>
+              <option value="admin">Admin</option>
+              <option value="student">Mahasiswa</option>
+            </select>
+          </div>
+          <div class="filter-control">
+            <label for="log-action">Aksi</label>
+            <select id="log-action" aria-label="Filter aksi">
+              <option value="">Semua aksi</option>
+              <option value="login">Login</option>
+              <option value="logout">Logout</option>
+              <option value="register">Register</option>
+              <option value="create">Tambah</option>
+              <option value="update">Edit</option>
+              <option value="delete">Hapus</option>
+              <option value="favorite_added">Tambah Favorit</option>
+              <option value="favorite_removed">Hapus Favorit</option>
+              <option value="verified">Verifikasi</option>
+              <option value="rejected">Tolak</option>
+            </select>
+          </div>
+          <div class="filter-control">
+            <label for="log-feature">Fitur</label>
+            <select id="log-feature" aria-label="Filter fitur">
+              <option value="">Semua fitur</option>
+              <option value="users">Akun</option>
+              <option value="student_profiles">Profil</option>
+              <option value="profile_contacts">Kontak Profil</option>
+              <option value="achievements">Prestasi</option>
+              <option value="organizations">Organisasi</option>
+              <option value="trainings">Pelatihan &amp; Seminar</option>
+              <option value="admin_favorites">Favorit Mahasiswa</option>
+              <option value="reports">Laporan</option>
+            </select>
+          </div>
+          <label class="date-filter" for="log-start-date"><span>Dari</span><input type="date" id="log-start-date" aria-label="Dari tanggal" /></label>
+          <label class="date-filter" for="log-end-date"><span>Sampai</span><input type="date" id="log-end-date" aria-label="Sampai tanggal" /></label>
+          <button class="btn ghost" id="log-reset" type="button">Reset filter</button>
+        </div>
         <div id="log-body"></div>
       </section>`;
-    document.getElementById('log-body').innerHTML = data.items.length ? `
-      <table>
-        <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Keterangan</th></tr></thead>
-        <tbody>${data.items.map((row) => `<tr>
-          <td class="muted">${formatDate(row.created_at)}</td>
-          <td>${escapeHtml(row.user_name || '—')}</td>
-          <td><span class="badge badge-pending">${escapeHtml(row.action)}</span></td>
-          <td class="muted">${escapeHtml(row.description || '')}</td>
-        </tr>`).join('')}</tbody>
-      </table>` : '<div class="empty">Belum ada aktivitas tercatat.</div>';
+
+    const roleSelect = document.getElementById('log-role');
+    const actionSelect = document.getElementById('log-action');
+    const featureSelect = document.getElementById('log-feature');
+    const searchInput = document.getElementById('log-search');
+    const startDateInput = document.getElementById('log-start-date');
+    const endDateInput = document.getElementById('log-end-date');
+    const body = document.getElementById('log-body');
+
+    async function load() {
+      body.innerHTML = '<div class="empty">Memuat…</div>';
+      try {
+        const requestedPerPage = state.feature ? 100 : 30;
+        const response = await api.get(`/api/admin/activity-logs?${currentQuery(requestedPerPage)}`);
+        // Filter lokal menjadi fallback untuk backend yang belum mendukung parameter feature.
+        const filteredRows = state.feature
+          ? response.items.filter((row) => String(row.table_name || '').toLowerCase() === state.feature.toLowerCase())
+          : response.items;
+        const featurePages = state.feature ? Math.max(1, Math.ceil(filteredRows.length / 30)) : (response.meta.pages || 1);
+        const data = state.feature ? {
+          ...response,
+          items: filteredRows.slice((state.page - 1) * 30, state.page * 30),
+          meta: { ...response.meta, total: filteredRows.length, page: state.page, per_page: 30, pages: featurePages,
+            has_prev: state.page > 1, has_next: state.page < featurePages },
+        } : response;
+        const rows = data.items;
+        if (!rows.length) {
+          if (state.page > 1 && (data.meta.pages || 1) < state.page) {
+            state.page = Math.max(1, data.meta.pages || 1);
+            return load();
+          }
+          body.innerHTML = '<div class="empty">Tidak ada aktivitas pada filter ini.</div>';
+          return;
+        }
+        body.innerHTML = `
+          <table>
+            <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Fitur</th><th>Keterangan</th></tr></thead>
+            <tbody>${rows.map((row) => `<tr>
+              <td class="muted"><b>${formatFullTime(row.created_at)}</b></td>
+              <td><b>${escapeHtml(row.user_name || 'Sistem')}</b><div class="muted">${ROLE_LABEL[row.role] || '—'}${row.user_id ? '' : ' · sistem'}</div></td>
+              <td><span class="badge ${ACTION_CLASS[row.action] || 'badge-pending'}">${escapeHtml(ACTION_LABEL[row.action] || row.action)}</span></td>
+              <td class="muted">${escapeHtml(TABLE_LABEL[row.table_name] || row.table_name || '—')}</td>
+              <td class="muted">${escapeHtml(row.description || '')}<button class="btn ghost small activity-detail-btn" type="button" data-log-detail="${row.id}">Detail</button></td>
+            </tr>`).join('')}</tbody>
+          </table>
+          <div class="pagination">
+            <span>${data.meta.total} aktivitas · hal ${data.meta.page}/${data.meta.pages || 1}</span>
+            <button class="pagination-arrow" type="button" data-page="${data.meta.page - 1}" aria-label="Halaman sebelumnya" ${data.meta.has_prev || data.meta.page > 1 ? '' : 'disabled'}>‹</button>
+            <button class="pagination-arrow" type="button" data-page="${data.meta.page + 1}" aria-label="Halaman berikutnya" ${data.meta.has_next || data.meta.page < data.meta.pages ? '' : 'disabled'}>›</button>
+          </div>`;
+
+        body.querySelectorAll('[data-log-detail]').forEach((button) => button.addEventListener('click', () => {
+          const row = rows.find((item) => String(item.id) === button.dataset.logDetail);
+          if (!row) return;
+          const parse = (value) => { try { return value ? JSON.parse(value) : null; } catch { return value; } };
+          const before = parse(row.before_data);
+          const after = parse(row.after_data);
+          const keys = [...new Set([...(before && typeof before === 'object' ? Object.keys(before) : []), ...(after && typeof after === 'object' ? Object.keys(after) : [])])];
+          const changes = keys.length ? `<table class="audit-change-table"><thead><tr><th>Field</th><th>Sebelum</th><th>Sesudah</th></tr></thead><tbody>${keys.map((key) => `<tr><td>${escapeHtml(key)}</td><td>${escapeHtml(JSON.stringify(before?.[key] ?? null))}</td><td>${escapeHtml(JSON.stringify(after?.[key] ?? null))}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Detail perubahan tidak tersedia untuk aktivitas lama.</p>';
+          const modal = openModal(`<div class="modal-head"><div><span class="modal-kicker">AUDIT TRAIL</span><h2>Detail aktivitas</h2></div><button class="modal-close" type="button">×</button></div><p><b>${escapeHtml(ACTION_LABEL[row.action] || row.action)}</b> · ${escapeHtml(TABLE_LABEL[row.table_name] || row.table_name || '—')}</p><p class="muted">${escapeHtml(row.description || '')}</p>${changes}`);
+          modal.querySelector('.modal-close').addEventListener('click', closeModal);
+        }));
+        body.querySelectorAll('.pagination-arrow').forEach((btn) =>
+          btn.addEventListener('click', () => {
+            const next = Number(btn.dataset.page);
+            if (next >= 1 && next <= (data.meta.pages || 1)) {
+              state.page = next;
+              load();
+            }
+          })
+        );
+      } catch (error) {
+        body.innerHTML = `<div class="empty">Gagal memuat aktivitas: ${escapeHtml(error.message || '')}</div>`;
+      }
+    }
+
+    function resetFilters() {
+      roleSelect.value = ''; actionSelect.value = ''; featureSelect.value = ''; searchInput.value = '';
+      startDateInput.value = ''; endDateInput.value = '';
+      state.role = ''; state.action = ''; state.feature = ''; state.search = '';
+      state.start_date = ''; state.end_date = ''; state.page = 1;
+      load();
+    }
+
+    roleSelect.addEventListener('change', () => { state.role = roleSelect.value; state.page = 1; load(); });
+    actionSelect.addEventListener('change', () => { state.action = actionSelect.value; state.page = 1; load(); });
+    featureSelect.addEventListener('change', () => { state.feature = featureSelect.value; state.page = 1; load(); });
+    startDateInput.addEventListener('change', () => { state.start_date = startDateInput.value; state.page = 1; load(); });
+    endDateInput.addEventListener('change', () => { state.end_date = endDateInput.value; state.page = 1; load(); });
+    searchInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') { state.search = searchInput.value; state.page = 1; load(); } });
+    document.getElementById('log-reset').addEventListener('click', resetFilters);
+    load();
   };
 
   /* ---------- init ---------- */
@@ -810,11 +1555,12 @@
       tone: 'primary',
     });
     if (!keluar) return;
+    try { await api.post('/api/auth/logout'); } catch (error) { console.warn('Logout activity tidak tercatat:', error); }
     auth.clear();
     location.href = 'index.html';
   });
 
   greeting.textContent = `Halo, ${user.name}.`;
   refreshPending();
-  render(location.hash.replace('#', '') || 'dashboard');
+  render(currentView());
 })();

@@ -63,4 +63,5 @@ def me(user=Depends(current_user)):
 @router.post("/logout")
 def logout(user=Depends(current_user)):
     # JWT stateless: hapus token di client; token kedaluwarsa sesuai ACCESS_TOKEN_MINUTES.
+    log_activity(user["id"], "logout", "Pengguna logout.", "users", user["id"], user["role"])
     return {"message": "Logout berhasil. Hapus access_token di client.", "user_id": user["id"]}

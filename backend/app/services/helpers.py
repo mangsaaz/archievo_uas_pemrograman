@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from fastapi import HTTPException
 from typing import Any, Iterable
+import json
 import re
 import unicodedata
 
-from ..db import execute, insert, query_all, query_one
+from ..db import execute, insert, query_all, query_one, TursoError
 
 
 def slugify(text: str) -> str:
@@ -70,12 +71,33 @@ def log_activity(
     description: str,
     table_name: str | None = None,
     record_id: int | None = None,
-) -> None:
-    insert(
-        "insert into activity_logs (user_id, action, description, table_name, record_id, created_at)"
-        " values (?, ?, ?, ?, ?, datetime('now'))",
-        (user_id, action, description, table_name, record_id),
-    )
+    role: str | None = None,
+    before_data: Any = None,
+    after_data: Any = None,
+    changed_fields: list[str] | None = None,
+) -> int | None:
+    if role is None and user_id is not None:
+        row = query_one("select role from users where id=?", (user_id,))
+        role = (row or {}).get("role")
+    if changed_fields is None and isinstance(before_data, dict) and isinstance(after_data, dict):
+        changed_fields = sorted(key for key in set(before_data) | set(after_data)
+                               if before_data.get(key) != after_data.get(key))
+    before_json = json.dumps(before_data, ensure_ascii=False, default=str) if before_data is not None else None
+    after_json = json.dumps(after_data, ensure_ascii=False, default=str) if after_data is not None else None
+    changed_json = json.dumps(changed_fields, ensure_ascii=False) if changed_fields is not None else None
+    try:
+        return insert(
+            "insert into activity_logs (user_id, action, description, table_name, record_id, role, before_data, after_data, changed_fields, created_at)"
+            " values (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))",
+            (user_id, action, description, table_name, record_id, role, before_json, after_json, changed_json),
+        )
+    except TursoError:
+        # Kompatibilitas database lama: aktivitas inti tetap tercatat meski migrasi audit belum aktif.
+        return insert(
+            "insert into activity_logs (user_id, action, description, table_name, record_id, created_at)"
+            " values (?, ?, ?, ?, ?, datetime('now'))",
+            (user_id, action, description, table_name, record_id),
+        )
 
 
 STATUSES = {"pending", "verified", "rejected"}
