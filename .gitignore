@@ -19,8 +19,10 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 !backend/uploads/**/.gitkeep
 
-# ---- Log server lokal ----
+# ---- Log dan PID server lokal ----
 *.log
+*.pid
+nul
 
 # ---- OS / editor ----
 .DS_Store

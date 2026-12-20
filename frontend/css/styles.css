@@ -104,11 +104,11 @@ svg.ico {
   animation: fadePhotos 25s infinite ease-in-out;
 }
 
-.photo-1 { opacity: 1; animation-delay: 0s; background-image: url('asset gambar/background-landingpage1.jpg'); }
-.photo-2 { animation-delay: 5s; background-image: url('asset gambar/background-landingpage2.jpg'); }
-.photo-3 { animation-delay: 10s; background-image: url('asset gambar/background-landingpage3.jpg'); }
-.photo-4 { animation-delay: 15s; background-image: url('asset gambar/background-landingpage4.jpg'); }
-.photo-5 { animation-delay: 20s; background-image: url('asset gambar/background-landingpage5.jpg'); }
+.photo-1 { opacity: 1; animation-delay: 0s; background-image: url('../assets/images/background-landingpage1.jpg'); }
+.photo-2 { animation-delay: 5s; background-image: url('../assets/images/background-landingpage2.jpg'); }
+.photo-3 { animation-delay: 10s; background-image: url('../assets/images/background-landingpage3.jpg'); }
+.photo-4 { animation-delay: 15s; background-image: url('../assets/images/background-landingpage4.jpg'); }
+.photo-5 { animation-delay: 20s; background-image: url('../assets/images/background-landingpage5.jpg'); }
 
 @keyframes fadePhotos {
   0%, 4% { opacity: 0 }

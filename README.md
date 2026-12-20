@@ -69,10 +69,10 @@ Backend membuat tabel Turso saat seeder dijalankan. Dokumentasi API interaktif t
 Di terminal kedua, dari root proyek:
 
 ```bash
-python -m http.server 5500
+python serve.py 5500
 ```
 
-Buka <http://localhost:5500>. Jangan membuka HTML langsung dengan `file://` karena API/browser membutuhkan origin HTTP.
+Buka <http://localhost:5500>. Server ini menyajikan folder `frontend/` dan menonaktifkan cache saat development. Jangan membuka HTML langsung dengan `file://` karena API/browser membutuhkan origin HTTP.
 
 ### Akun demo seeder
 
@@ -102,12 +102,17 @@ Ganti password sebelum demo/penerapan yang lebih luas. Seeder tidak mengubah aku
 │   ├── uploads/          # berkas lokal, tidak dimasukkan Git
 │   ├── .env.example      # template konfigurasi aman
 │   └── requirements.txt
-├── asset gambar/
-├── index.html, styles.css, script.js
-├── mahasiswa.html, mahasiswa.js
-├── admin.html, admin.js
-├── portfolio.html, portfolio.js
-└── api-client.js, dashboard.css
+├── frontend/
+│   ├── *.html
+│   ├── js/
+│   ├── css/
+│   └── assets/
+├── backend/
+├── docs/
+│   ├── PRD.md
+│   ├── frontend.md
+│   └── backend.md
+└── serve.py
 ```
 
 ## Keamanan
