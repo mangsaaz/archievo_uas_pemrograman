@@ -299,6 +299,24 @@ def list_students(
     }
 
 
+def _documentation_list(kind: str, record_id: int) -> list[dict]:
+    return query_all(
+        "select id, file_name, file_path, file_type, file_size from documentation_files"
+        " where kind=? and record_id=? order by id",
+        (kind, record_id),
+    )
+
+
+def _single_evidence(table: str, field: str, record_id: int) -> list[dict]:
+    row = query_one(f"select {field} as path from {table} where id=?", (record_id,))
+    path = (row or {}).get("path")
+    if not path:
+        return []
+    return [{"id": record_id, "file_name": path.split("/")[-1], "file_path": path,
+             "file_type": None, "file_size": None,
+             "document_type": "certificate" if table == "trainings" else "other"}]
+
+
 @router.get("/students/{student_id}/detail")
 def student_detail(student_id: int, admin=Depends(require_admin)):
     student = query_one(
@@ -320,10 +338,22 @@ def student_detail(student_id: int, admin=Depends(require_admin)):
         "from organizations where user_id=? order by start_date desc, id desc", (student_id,)
     )
     student["trainings"] = query_all(
-        "select id,title,type,organizer,event_date,verification_status,verified_at, "
+        "select id,title,type,organizer,event_date,duration,verification_status,verified_at, "
         "case when certificate_file is not null and certificate_file <> '' then 1 else 0 end as has_document "
         "from trainings where user_id=? order by event_date desc, id desc", (student_id,)
     )
+    # Lampiran bukti + dokumentasi tambahan untuk tombol "Lihat" di detail.
+    for item in student["achievements"]:
+        item["evidence"] = query_all(
+            "select id, file_name, file_path, file_type, file_size, document_type from achievement_documents"
+            " where achievement_id=? order by id", (item["id"],))
+        item["documentation"] = _documentation_list("achievement", item["id"])
+    for item in student["organizations"]:
+        item["evidence"] = _single_evidence("organizations", "document_file", item["id"])
+        item["documentation"] = _documentation_list("organization", item["id"])
+    for item in student["trainings"]:
+        item["evidence"] = _single_evidence("trainings", "certificate_file", item["id"])
+        item["documentation"] = _documentation_list("training", item["id"])
     student["is_favorite"] = bool(query_one(
         "select id from admin_favorites where admin_id=? and student_id=?", (admin["id"], student_id)
     ))

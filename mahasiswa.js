@@ -1048,6 +1048,16 @@
     const initial = (item.full_name || '?').trim().charAt(0).toUpperCase();
     const favorite = Boolean(item.is_favorite);
     const favoriteLabel = favorite ? t('pf.unfavorite') : t('pf.favorite');
+    const skills = (Array.isArray(item.skills) ? item.skills : []).filter(Boolean);
+    const profileMeta = [
+      item.faculty ? escapeHtml(item.faculty) : '',
+      item.generation ? escapeHtml(t('pf.generation', { year: item.generation })) : '',
+    ].filter(Boolean).join(' · ');
+    const stats = [
+      { value: item.verified_achievements, label: t('noun.prestasi') },
+      { value: item.verified_organizations, label: t('noun.organisasi') },
+      { value: item.verified_trainings, label: t('noun.pelatihan') },
+    ];
     return `<article class="pf-card">
       <div class="pf-card-head">
         <span class="pf-avatar">${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" />` : escapeHtml(initial)}</span>
@@ -1059,9 +1069,14 @@
           <svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>
         </button>
       </div>
-      ${item.bio ? `<p class="pf-bio">${escapeHtml(item.bio)}</p>` : ''}
-      <div class="pf-card-meta">
-        <span class="badge badge-verified">${t('pf.achievementCount', { n: Number(item.verified_achievements) || 0 })}</span>
+      ${profileMeta ? `<p class="pf-card-faculty">${profileMeta}</p>` : ''}
+      <p class="pf-bio">${item.bio ? escapeHtml(item.bio) : `<span class="pf-bio-empty">${escapeHtml(t('pf.noBio'))}</span>`}</p>
+      ${skills.length ? `<div class="pf-skills" aria-label="${escapeHtml(t('prof.skills'))}">
+        ${skills.slice(0, 4).map((skill) => `<span class="pf-skill">${escapeHtml(skill)}</span>`).join('')}
+        ${skills.length > 4 ? `<span class="pf-skill pf-skill-more">+${skills.length - 4}</span>` : ''}
+      </div>` : ''}
+      <div class="pf-stats">
+        ${stats.map((stat) => `<div class="pf-stat"><b>${Number(stat.value) || 0}</b><span>${escapeHtml(stat.label)}</span></div>`).join('')}
       </div>
       <div class="pf-card-actions">
         <button class="btn small" type="button" data-open-portfolio="${escapeHtml(item.slug)}">${t('pf.open')} <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
@@ -1070,31 +1085,160 @@
   }
 
   function bindPortfolioCards(root, mode, reload) {
-    root.querySelectorAll('[data-open-portfolio]').forEach((btn) => {
-      btn.addEventListener('click', () => window.open(portfolioPreviewUrl(btn.dataset.openPortfolio), '_blank', 'noopener'));
+    // Delegasi agar kartu kloning pada marquee ikut berfungsi tanpa bind ulang.
+    root.onclick = async (event) => {
+      const openBtn = event.target.closest('[data-open-portfolio]');
+      if (openBtn) {
+        window.open(portfolioPreviewUrl(openBtn.dataset.openPortfolio), '_blank', 'noopener');
+        return;
+      }
+      const btn = event.target.closest('[data-favorite]');
+      if (!btn || btn.disabled) return;
+      const id = btn.dataset.favorite;
+      const wasFavorite = btn.classList.contains('is-on');
+      const matching = () => root.querySelectorAll(`[data-favorite="${id}"]`);
+      btn.disabled = true;
+      try {
+        if (wasFavorite) await api.del(`/api/student-portfolio/favorites/${id}`);
+        else await api.post(`/api/student-portfolio/favorites/${id}`);
+        const nowFavorite = !wasFavorite;
+        const label = nowFavorite ? t('pf.unfavorite') : t('pf.favorite');
+        matching().forEach((item) => {
+          item.classList.toggle('is-on', nowFavorite);
+          item.setAttribute('aria-pressed', String(nowFavorite));
+          item.setAttribute('aria-label', label);
+          item.title = label;
+        });
+        toast(t(nowFavorite ? 'pf.favoriteAdded' : 'pf.favoriteRemoved'), 'success');
+        if (mode === 'favorites' && !nowFavorite) reload();
+      } catch (error) {
+        toast(error.message, 'error');
+      } finally {
+        matching().forEach((item) => { item.disabled = false; });
+      }
+    };
+  }
+
+  /* Marquee horizontal: kartu bergulir pelan ke kiri, bisa digeser pengguna,
+     berhenti saat hover/fokus/drag, dan menghormati prefers-reduced-motion. */
+  function initPortfolioMarquee(marquee, track) {
+    if (!marquee || !track) return;
+    const originals = [...track.children];
+    if (!originals.length) return;
+    let groupWidth = 0;
+    let offset = 0;
+    let lastTime = 0;
+    let hovering = false;
+    let focused = false;
+    let dragging = false;
+    let activePointer = null;
+    let startX = 0;
+    let startOffset = 0;
+    let suppressClick = false;
+    const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const SPEED = 26;
+
+    const wrapOffset = (value) => {
+      if (!groupWidth) return 0;
+      return -(((-value % groupWidth) + groupWidth) % groupWidth);
+    };
+    const paint = () => { track.style.transform = `translate3d(${offset}px, 0, 0)`; };
+
+    function buildClones() {
+      if (!marquee.isConnected) return;
+      groupWidth = track.scrollWidth;
+      if (!groupWidth) return;
+      const copies = Math.max(1, Math.ceil(marquee.clientWidth / groupWidth));
+      for (let copy = 0; copy < copies; copy += 1) {
+        originals.forEach((card) => {
+          const clone = card.cloneNode(true);
+          clone.classList.add('pf-clone');
+          clone.setAttribute('aria-hidden', 'true');
+          clone.querySelectorAll('button, a, input, select, textarea')
+            .forEach((el) => el.setAttribute('tabindex', '-1'));
+          track.appendChild(clone);
+        });
+      }
+      offset = wrapOffset(offset);
+      paint();
+    }
+
+    buildClones();
+    const resizeObserver = new ResizeObserver(() => {
+      if (!marquee.isConnected) { resizeObserver.disconnect(); return; }
+      track.querySelectorAll('.pf-clone').forEach((node) => node.remove());
+      buildClones();
     });
-    root.querySelectorAll('[data-favorite]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const wasFavorite = btn.classList.contains('is-on');
-        btn.disabled = true;
-        try {
-          if (wasFavorite) await api.del(`/api/student-portfolio/favorites/${btn.dataset.favorite}`);
-          else await api.post(`/api/student-portfolio/favorites/${btn.dataset.favorite}`);
-          const nowFavorite = !wasFavorite;
-          btn.classList.toggle('is-on', nowFavorite);
-          btn.setAttribute('aria-pressed', String(nowFavorite));
-          const label = nowFavorite ? t('pf.unfavorite') : t('pf.favorite');
-          btn.setAttribute('aria-label', label);
-          btn.title = label;
-          toast(t(nowFavorite ? 'pf.favoriteAdded' : 'pf.favoriteRemoved'), 'success');
-          if (mode === 'favorites' && !nowFavorite) reload();
-        } catch (error) {
-          toast(error.message, 'error');
-        } finally {
-          btn.disabled = false;
-        }
-      });
+    resizeObserver.observe(marquee);
+
+    const isPaused = () => hovering || focused || dragging || activePointer !== null || document.hidden;
+    function tick(now) {
+      if (!marquee.isConnected) { resizeObserver.disconnect(); return; }
+      if (!lastTime) lastTime = now;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      if (!isPaused() && !reduceQuery.matches && groupWidth > 0) {
+        offset -= SPEED * dt;
+        if (offset <= -groupWidth) offset += groupWidth;
+        paint();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    marquee.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') hovering = true;
     });
+    marquee.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') hovering = false;
+    });
+    marquee.addEventListener('focusin', () => { focused = true; });
+    marquee.addEventListener('focusout', (event) => {
+      if (!marquee.contains(event.relatedTarget)) focused = false;
+    });
+
+    marquee.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      // Jangan capture di sini: klik tombol di dalam kartu harus tetap sampai ke tombol.
+      activePointer = event.pointerId;
+      startX = event.clientX;
+      startOffset = offset;
+      dragging = false;
+      suppressClick = false;
+    });
+    marquee.addEventListener('pointermove', (event) => {
+      if (activePointer === null || event.pointerId !== activePointer) return;
+      const dx = event.clientX - startX;
+      if (!dragging) {
+        if (Math.abs(dx) <= 4) return;
+        dragging = true;
+        suppressClick = true;
+        marquee.classList.add('is-dragging');
+        try { marquee.setPointerCapture(event.pointerId); } catch { /* diamkan */ }
+      }
+      offset = wrapOffset(startOffset + dx);
+      paint();
+    });
+    const endDrag = (event) => {
+      if (activePointer === null || (event && event.pointerId !== activePointer)) return;
+      const wasDragging = dragging;
+      activePointer = null;
+      dragging = false;
+      marquee.classList.remove('is-dragging');
+      if (event && event.pointerId !== undefined) {
+        try { if (marquee.hasPointerCapture(event.pointerId)) marquee.releasePointerCapture(event.pointerId); } catch { /* diamkan */ }
+      }
+      if (wasDragging) setTimeout(() => { suppressClick = false; }, 0);
+    };
+    marquee.addEventListener('pointerup', endDrag);
+    marquee.addEventListener('pointercancel', endDrag);
+    marquee.addEventListener('lostpointercapture', endDrag);
+    marquee.addEventListener('click', (event) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
   }
 
   function portfolioBrowser(mode) {
@@ -1120,7 +1264,7 @@
 
       async function load() {
         grid.innerHTML = `<div class="empty">${t('common.loading')}</div>`;
-        const params = new URLSearchParams({ page: state.page, per_page: 9 });
+        const params = new URLSearchParams({ page: state.page, per_page: isFavorites ? 9 : 50 });
         if (!isFavorites && state.search) params.set('search', state.search);
         const endpoint = isFavorites ? '/api/student-portfolio/favorites' : '/api/student-portfolio';
         try {
@@ -1129,8 +1273,14 @@
             grid.innerHTML = `<div class="empty">${t(isFavorites ? 'pf.favoriteEmpty' : 'pf.publicEmpty')}</div>`;
             return;
           }
-          grid.innerHTML = `<div class="pf-grid">${data.items.map(portfolioCard).join('')}</div>${pagination(data.meta)}`;
-          bindPagination(grid, data.meta, (page) => { state.page = page; load(); });
+          const cards = data.items.map(portfolioCard).join('');
+          if (isFavorites) {
+            grid.innerHTML = `<div class="pf-grid">${cards}</div>${pagination(data.meta)}`;
+            bindPagination(grid, data.meta, (page) => { state.page = page; load(); });
+          } else {
+            grid.innerHTML = `<div class="pf-marquee" aria-label="${escapeHtml(t('pf.publicTitle'))}"><div class="pf-track">${cards}</div></div>`;
+          }
+          if (!isFavorites) initPortfolioMarquee(grid.querySelector('.pf-marquee'), grid.querySelector('.pf-track'));
           bindPortfolioCards(grid, mode, load);
         } catch (error) {
           grid.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
@@ -1416,8 +1566,9 @@
   }
 
   if (portfolioParent) {
-    let storedOpen = true;
-    try { storedOpen = localStorage.getItem(PORTFOLIO_OPEN_KEY) !== '0'; } catch { /* diamkan */ }
+    // Cabang portofolio tertutup saat dashboard pertama kali dibuka.
+    let storedOpen = false;
+    try { storedOpen = localStorage.getItem(PORTFOLIO_OPEN_KEY) === '1'; } catch { /* diamkan */ }
     setPortfolioGroup(storedOpen);
     portfolioParent.addEventListener('click', () => {
       const shell = document.getElementById('shell');

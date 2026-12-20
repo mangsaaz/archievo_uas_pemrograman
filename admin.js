@@ -13,7 +13,8 @@
 
   const titles = {
     dashboard: 'Dashboard', verifikasi: 'Verifikasi Dokumen', mahasiswa: 'Data Mahasiswa',
-    laporan: 'Laporan Pengajuan', aktivitas: 'Aktivitas Sistem', pengaturan: 'Pengaturan',
+    laporan: 'Laporan Pengajuan', 'portofolio-publik': 'Portofolio Publik',
+    'portofolio-favorit': 'Portofolio Favorit', aktivitas: 'Aktivitas Sistem', pengaturan: 'Pengaturan',
   };
   const KIND_LABEL = { achievement: 'Prestasi', organization: 'Organisasi', training: 'Pelatihan' };
   const CATEGORIES = ['Akademik', 'Nonakademik', 'Penelitian', 'Kompetisi', 'Organisasi', 'Pelatihan', 'Pengabdian Masyarakat', 'Lainnya'];
@@ -148,10 +149,10 @@
     'Jenis':'Type', 'Judul':'Title', 'Kategori':'Category', 'Tahun':'Year', 'Peran':'Role', 'Kegiatan':'Event', 'Penyelenggara':'Organizer', 'Nama':'Name', 'Program Studi':'Study Program', 'Angkatan':'Intake', 'Semua angkatan':'All intakes', 'Semua data':'All data', 'Semua program studi':'All study programs', 'Semua jenis kegiatan':'All event types', 'Semua role':'All roles', 'Semua aksi':'All actions', 'Semua fitur':'All features', 'Menunggu Verifikasi':'Pending Verification', 'Pelatihan':'Training', 'Pengajuan':'Submission', 'Berkas':'Files', 'Diverifikasi':'Verified on', 'Favorit':'Favorites', 'Ekspor':'Export', 'Cetak':'Print', 'Data tabel':'Table data', 'Format spreadsheet':'Spreadsheet format', 'Siap dicetak':'Ready to print',
     'Periode organisasi':'Organization period', 'Periode mulai':'Start date', 'Periode selesai':'End date', 'Mulai':'Start', 'Selesai':'End', 'Tanggal':'Date', 'Tingkat':'Level', 'Jabatan':'Position', 'Peringkat':'Rank', 'Lokasi':'Location', 'Durasi':'Duration', 'Deskripsi':'Description', 'Dokumen bukti':'Evidence documents', 'Alasan penolakan (wajib bila menolak)':'Rejection reason (required to reject)', 'Buka':'Open', 'Tolak':'Reject', 'Tutup':'Close', 'Tidak ada dokumen.':'No documents available.', 'Tidak ada pengajuan pada filter ini.':'No submissions match these filters.', 'Tidak ada aktivitas pada filter ini.':'No activity matches these filters.',
     'PROFIL MAHASISWA':'STUDENT PROFILE', 'Detail mahasiswa':'Student details', 'Profil dan seluruh data pengajuan mahasiswa.':'Student profile and all submissions.', 'Periode':'Period', 'Penyelenggara / Tanggal':'Organizer / Date', 'Belum ada data prestasi.':'No achievement data yet.', 'Belum ada data organisasi.':'No organization data yet.', 'Belum ada data pelatihan & seminar.':'No training or seminar data yet.', 'Status verifikasi':'Verification status', 'Nama prestasi':'Achievement name', 'Gagal memuat mahasiswa':'Failed to load students', 'Pilih mahasiswa terlebih dahulu.':'Choose a student first.', 'Lihat':'View', 'Buka':'Open', 'Tidak ada berkas':'No files available', 'Tidak ada berkas.':'No files available.', 'Tidak ada dokumen.':'No documents available.', 'Gagal membuka dokumen.':'Failed to open document.', 'Dokumen tidak dapat dibuka.':'Document could not be opened.', 'Tidak dapat mengambil file.':'Could not retrieve file.', 'Gagal membuka file.':'Failed to open file.', 'Kurang dari 1 bulan':'Less than 1 month', 'Masih aktif':'Active',
-    'Tambah':'Add', 'Tambah Pengajuan':'Add Submission', 'Tambah Prestasi':'Add Achievement', 'Tambah Organisasi':'Add Organization', 'Tambah Pelatihan':'Add Training', 'Jenis pengajuan baru':'New submission type', 'Lampiran bukti':'Proof attachment', 'Pilih berkas atau seret ke sini':'Choose a file or drag it here', 'PDF, JPG, atau PNG · maks. 5 MB':'PDF, JPG, or PNG · max. 5 MB', 'Berkas terlampir':'Attached files', 'Sudah terlampir':'Already attached', 'Batalkan berkas':'Remove file', 'Berkas harus berupa PDF, JPG, atau PNG.':'File must be a PDF, JPG, or PNG.', 'Ukuran berkas maksimum 5 MB.':'Maximum file size is 5 MB.', 'Berkas lampiran tersimpan.':'Attachment saved.', 'Tambah Favorit':'Add Favorite', 'Hapus Favorit':'Remove Favorite', 'Akun':'Account', 'Profil':'Profile', 'Kontak Profil':'Profile Contacts', 'Favorit Mahasiswa':'Favorite Students', 'Favorit Portofolio':'Portfolio Favorites', 'Sebelum':'Before', 'Sesudah':'After', 'Detail aktivitas':'Activity details', 'Detail perubahan tidak tersedia untuk aktivitas lama.':'Change details are unavailable for older activity.', 'Sistem':'System', 'Data dihapus.':'Data deleted.', 'Hapus data ini secara permanen?':'Permanently delete this data?', 'Hapus pengajuan ini secara permanen?':'Permanently delete this submission?', 'Pengajuan dihapus.':'Submission deleted.', 'Pengajuan diverifikasi.':'Submission verified.', 'Pengajuan ditolak.':'Submission rejected.', 'Alasan penolakan wajib diisi.':'A rejection reason is required.', 'Prestasi diperbarui.':'Achievement updated.', 'Prestasi ditambahkan.':'Achievement added.', 'Mahasiswa sudah ada di favorit.':'This student is already in favorites.', 'Apakah Anda yakin ingin logout?':'Are you sure you want to log out?', 'Keluar dari akun?':'Log out of your account?',
+    'Tambah':'Add', 'Tambah Pengajuan':'Add Submission', 'Tambah Prestasi':'Add Achievement', 'Tambah Organisasi':'Add Organization', 'Tambah Pelatihan':'Add Training', 'Jenis pengajuan baru':'New submission type', 'Lampiran bukti':'Proof attachment', 'Pilih berkas atau seret ke sini':'Choose a file or drag it here', 'PDF, JPG, atau PNG · maks. 5 MB':'PDF, JPG, or PNG · max. 5 MB', 'Berkas terlampir':'Attached files', 'Sudah terlampir':'Already attached', 'Batalkan berkas':'Remove file', 'Berkas harus berupa PDF, JPG, atau PNG.':'File must be a PDF, JPG, or PNG.', 'Ukuran berkas maksimum 5 MB.':'Maximum file size is 5 MB.', 'Berkas lampiran tersimpan.':'Attachment saved.', 'Tambah Favorit':'Add Favorite', 'Hapus Favorit':'Remove Favorite', 'Akun':'Account', 'Profil':'Profile', 'Kontak Profil':'Profile Contacts', 'Favorit Mahasiswa':'Favorite Students', 'Favorit Portofolio':'Portfolio Favorites', 'Sebelum':'Before', 'Sesudah':'After', 'Detail aktivitas':'Activity details', 'Detail perubahan tidak tersedia untuk aktivitas lama.':'Change details are unavailable for older activity.', 'Sistem':'System', 'Data dihapus.':'Data deleted.', 'Hapus data ini secara permanen?':'Permanently delete this data?', 'Hapus pengajuan ini secara permanen?':'Permanently delete this submission?', 'Pengajuan dihapus.':'Submission deleted.', 'Pengajuan diverifikasi.':'Submission verified.', 'Pengajuan ditolak.':'Submission rejected.', 'Alasan penolakan wajib diisi.':'A rejection reason is required.', 'Prestasi diperbarui.':'Achievement updated.', 'Prestasi ditambahkan.':'Achievement added.', 'Mahasiswa sudah ada di favorit.':'This student is already in favorites.', 'Mahasiswa disimpan ke favorit.':'Student saved to favorites.', 'Mahasiswa dihapus dari favorit.':'Student removed from favorites.', 'Apakah Anda yakin ingin logout?':'Are you sure you want to log out?', 'Keluar dari akun?':'Log out of your account?',
     'Halaman sebelumnya':'Previous page', 'Halaman berikutnya':'Next page', 'Pilih tahun prestasi':'Choose achievement year', 'Pilih tahun kegiatan':'Choose event year', 'Lima tahun sebelumnya':'Previous five years', 'Lima tahun berikutnya':'Next five years', 'Tahun sebelumnya':'Previous year', 'Tahun berikutnya':'Next year', 'Arahkan ke bagian chart':'Hover over a chart segment', 'Arahkan ke titik chart':'Hover over a chart point', 'Diagram prestasi berdasarkan kategori':'Achievements by category chart', 'Grafik pencapaian prestasi berdasarkan tahun':'Achievements by year chart',
     'Akademik':'Academic', 'Nonakademik':'Non-academic', 'Penelitian':'Research', 'Kompetisi':'Competition', 'Pengabdian Masyarakat':'Community Service', 'Lainnya':'Other', 'Internasional':'International', 'Nasional':'National', 'Provinsi':'Provincial', 'Kabupaten/Kota':'Regency/City', 'Universitas':'University', 'Fakultas':'Faculty',
-    'Tidak ada data.':'No data available.', 'Belum ada data.':'No data available.', 'Menyimpan…':'Saving…', 'Dokumentasi':'Documentation', 'Unggah beberapa foto pendukung (JPG, PNG · maks. 5 MB per berkas).':'Upload several photos (JPG, PNG · max. 5 MB per file).', 'Berkas dokumentasi harus berupa JPG atau PNG.':'Documentation files must be JPG or PNG.', 'Tambah dokumentasi':'Add documentation', 'Siap diunggah':'Ready to upload', 'Hapus berkas dokumentasi ini?':'Delete this documentation file?', 'Dokumentasi dihapus.':'Documentation deleted.', 'Berkas gagal diunggah.':'File upload failed.', 'Dokumentasi tersimpan.':'Documentation saved.', 'Belum ada pengajuan.':'No submissions yet.', 'Belum ada aktivitas tercatat.':'No activity recorded yet.', 'Preferensi tampilan panel admin.':'Admin panel display preferences.', 'Pilih bahasa antarmuka panel admin.':'Choose the admin panel interface language.', 'Bahasa / Language':'Language', 'Bahasa diubah.':'Language changed.'
+    'Tidak ada data.':'No data available.', 'Belum ada data.':'No data available.', 'Menyimpan…':'Saving…', 'Dokumentasi':'Documentation', 'Unggah beberapa foto pendukung (JPG, PNG · maks. 5 MB per berkas).':'Upload several photos (JPG, PNG · max. 5 MB per file).', 'Berkas dokumentasi harus berupa JPG atau PNG.':'Documentation files must be JPG or PNG.', 'Tambah dokumentasi':'Add documentation', 'Siap diunggah':'Ready to upload', 'Hapus berkas dokumentasi ini?':'Delete this documentation file?', 'Dokumentasi dihapus.':'Documentation deleted.', 'Berkas gagal diunggah.':'File upload failed.', 'Dokumentasi tersimpan.':'Documentation saved.', 'Belum ada pengajuan.':'No submissions yet.', 'Belum ada aktivitas tercatat.':'No activity recorded yet.', 'Preferensi tampilan panel admin.':'Admin panel display preferences.', 'Pilih bahasa antarmuka panel admin.':'Choose the admin panel interface language.', 'Bahasa / Language':'Language', 'Bahasa diubah.':'Language changed.', 'Portofolio':'Portfolio', 'Portofolio Publik':'Public Portfolios', 'Portofolio Favorit':'Favorite Portfolios', 'Jelajahi portofolio mahasiswa lain yang dibagikan secara publik.':'Explore other students’ publicly shared portfolios.', 'Portofolio mahasiswa lain yang Anda tandai favorit.':'Other students’ portfolios you marked as favorite.', 'Cari nama, NIM, atau program studi...':'Search name, student ID, or study program...', 'Belum ada portofolio publik yang cocok.':'No public portfolios match your search yet.', 'Belum ada portofolio favorit. Tandai portofolio di halaman Portofolio Publik.':'No favorite portfolios yet. Mark portfolios on the Public Portfolios page.', 'Buka portofolio':'Open portfolio', 'Cari portofolio':'Search portfolio', 'Tandai favorit':'Mark as favorite', 'Hapus dari favorit':'Remove from favorites', 'Berkas pendukung':'Supporting files', 'Berkas pendukung dan dokumentasi pengajuan.':'Supporting files and submission documentation.', 'Tidak ada berkas pendukung.':'No supporting files.'
   };
 
   const languageText = new WeakMap();
@@ -328,6 +329,7 @@
     greeting.classList.remove('greeting-identity');
     quickActions.innerHTML = '';
     document.querySelectorAll('#side-nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
+    syncPortfolioGroup(view);
     positionNavIndicator(true);
     host.innerHTML = '<div class="panel empty">Memuat…</div>';
     routes[view]().then(() => {
@@ -767,6 +769,38 @@
     modal.querySelector('[data-reject]').addEventListener('click', () => submit('rejected'));
   }
 
+  /* Buka berkas privat (bukti / dokumentasi) lewat token admin. */
+  async function openDetailFile(path) {
+    const response = await fetch(api.fileUrl(path), { headers: { Authorization: `Bearer ${auth.token}` } });
+    if (!response.ok) throw new Error('Berkas tidak dapat dibuka.');
+    const blobUrl = URL.createObjectURL(await response.blob());
+    window.open(blobUrl, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+  }
+
+  /* Modal kedua: daftar berkas pendukung + dokumentasi satu pengajuan. */
+  function openAttachmentDetail(kind, item, label, backToDetail) {
+    const evidence = item.evidence || [];
+    const docs = item.documentation || [];
+    const row = (doc) => `<div class="list-item">
+        <span>${escapeHtml(doc.file_name)}${doc.file_size ? ` <span class="muted">· ${Math.round(doc.file_size / 1024)} KB</span>` : ''}</span>
+        <button type="button" class="btn ghost small" data-detail-open="${escapeHtml(doc.file_path || '')}">Buka</button>
+      </div>`;
+    const evidenceHtml = evidence.length ? evidence.map(row).join('') : '<div class="muted">Tidak ada berkas pendukung.</div>';
+    const docsHtml = docs.length ? docs.map(row).join('') : '<div class="muted">Tidak ada dokumentasi.</div>';
+
+    const modal = openModal(`<div class="modal-head"><div><span class="modal-kicker">LAMPIRAN</span><h2>${escapeHtml(label)}</h2><p class="muted">Berkas pendukung dan dokumentasi pengajuan.</p></div><button class="modal-close" type="button" aria-label="Tutup">×</button></div>
+      <section class="detail-section"><h3>Berkas pendukung</h3>${evidenceHtml}</section>
+      <section class="detail-section"><h3>Dokumentasi</h3>${docsHtml}</section>
+      <div class="modal-actions"><button class="btn ghost" type="button" data-back>Kembali</button></div>`);
+    modal.querySelector('.modal-close').addEventListener('click', closeModal);
+    modal.querySelector('[data-back]').addEventListener('click', () => { if (backToDetail) backToDetail(); });
+    modal.querySelectorAll('[data-detail-open]').forEach((btn) => btn.addEventListener('click', async () => {
+      try { await openDetailFile(btn.dataset.detailOpen); }
+      catch (error) { toast(error.message, 'error'); }
+    }));
+  }
+
   /* ---------- DATA MAHASISWA ---------- */
   async function openStudentDetail(studentId) {
     try {
@@ -785,16 +819,70 @@
         const years = Math.floor(months / 12); months %= 12;
         return [years ? `${years} tahun` : '', months ? `${months} bulan` : ''].filter(Boolean).join(' ') || '1 bulan';
       };
-      const achievementRows = student.achievements?.length ? student.achievements.map((item) => `<tr><td><b>${escapeHtml(item.title)}</b></td><td>${escapeHtml(item.category || '—')}</td><td>${escapeHtml(item.competition_level || '—')}</td><td>${escapeHtml(item.organizer || '—')}</td><td>${item.year || '—'}</td><td>${escapeHtml(item.rank || '—')}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="7"><div class="empty">Belum ada data prestasi.</div></td></tr>';
-      const organizationRows = student.organizations?.length ? student.organizations.map((item) => `<tr><td><b>${escapeHtml(item.organization_name)}</b></td><td>${escapeHtml(item.position || '—')}</td><td>${date(item.start_date)}</td><td>${item.end_date ? date(item.end_date) : 'Masih aktif'}</td><td>${duration(item.start_date, item.end_date)}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="6"><div class="empty">Belum ada data organisasi.</div></td></tr>';
-      const trainingRows = student.trainings?.length ? student.trainings.map((item) => `<tr><td><b>${escapeHtml(item.title)}</b></td><td>${escapeHtml(item.type || '—')}</td><td>${escapeHtml(item.organizer || '—')}</td><td>${date(item.event_date)}</td><td>${escapeHtml(item.duration || '—')}</td><td>${status(item.verification_status)}</td></tr>`).join('') : '<tr><td colspan="6"><div class="empty">Belum ada data pelatihan & seminar.</div></td></tr>';
-      const modal = openModal(`<div class="modal-head"><div><span class="modal-kicker">PROFIL MAHASISWA</span><h2>Detail mahasiswa</h2><p class="muted">Profil dan seluruh data pengajuan mahasiswa.</p></div><button class="modal-close" type="button" aria-label="Tutup">×</button></div>
-        <div class="student-detail-head"><div class="student-avatar student-detail-avatar">${avatar}</div><div><h3>${escapeHtml(student.name)}</h3><p class="muted">${escapeHtml(student.nim || '—')} · ${escapeHtml(student.study_program || 'Belum diisi')} · Angkatan ${student.generation || '—'}</p><p class="muted">${escapeHtml(student.email || '')}</p></div></div>
-        <div class="student-detail-stats"><span><b>${student.achievements?.length || 0}</b> Prestasi</span><span><b>${student.organizations?.length || 0}</b> Organisasi</span><span><b>${student.trainings?.length || 0}</b> Pelatihan & Seminar</span></div>
-        <section class="detail-section"><h3>Prestasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Prestasi</th><th>Kategori</th><th>Tingkat</th><th>Penyelenggara</th><th>Tahun</th><th>Peringkat</th><th>Status</th></tr></thead><tbody>${achievementRows}</tbody></table></div></section>
-        <section class="detail-section"><h3>Organisasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Organisasi</th><th>Jabatan</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Status</th></tr></thead><tbody>${organizationRows}</tbody></table></div></section>
-        <section class="detail-section"><h3>Pelatihan & Seminar</h3><div class="detail-table-wrap"><table><thead><tr><th>Kegiatan</th><th>Jenis</th><th>Penyelenggara</th><th>Tanggal</th><th>Durasi</th><th>Status</th></tr></thead><tbody>${trainingRows}</tbody></table></div></section>`);
-      modal.querySelector('.modal-close').addEventListener('click', closeModal);
+      const statusCell = (value) => `<td>${status(value)}</td>`;
+      const viewButton = (kind, id, label) =>
+        `<button class="btn ghost small detail-view-btn" type="button" data-detail-files="${kind}:${id}" data-detail-title="${escapeHtml(label)}"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> Lihat</button>`;
+      const attachmentCell = (kind, item, label) => {
+        const count = (item.evidence?.length || 0) + (item.documentation?.length || 0);
+        return `<td>${count ? viewButton(kind, item.id, label) : '<span class="muted">Tidak ada</span>'}</td>`;
+      };
+      const emptyRow = (cols, text) => `<tr><td colspan="${cols}"><div class="empty">${text}</div></td></tr>`;
+
+      const achievementRows = student.achievements?.length
+        ? student.achievements.map((item) => `<tr>
+            <td><b>${escapeHtml(item.title)}</b></td>
+            <td>${escapeHtml(item.category || '—')}</td>
+            <td>${escapeHtml(item.competition_level || '—')}</td>
+            <td>${item.year || '—'}</td>
+            <td>${escapeHtml(item.rank || '—')}</td>
+            ${attachmentCell('achievement', item, item.title)}
+            ${statusCell(item.verification_status)}
+          </tr>`).join('')
+        : emptyRow(7, 'Belum ada data prestasi.');
+
+      const organizationRows = student.organizations?.length
+        ? student.organizations.map((item) => `<tr>
+            <td><b>${escapeHtml(item.organization_name)}</b></td>
+            <td>${escapeHtml(item.position || '—')}</td>
+            <td>${date(item.start_date)}</td>
+            <td>${item.end_date ? date(item.end_date) : 'Masih aktif'}</td>
+            <td>${duration(item.start_date, item.end_date)}</td>
+            ${attachmentCell('organization', item, item.organization_name)}
+            ${statusCell(item.verification_status)}
+          </tr>`).join('')
+        : emptyRow(7, 'Belum ada data organisasi.');
+
+      const trainingRows = student.trainings?.length
+        ? student.trainings.map((item) => `<tr>
+            <td><b>${escapeHtml(item.title)}</b></td>
+            <td>${escapeHtml(item.type || '—')}</td>
+            <td>${escapeHtml(item.organizer || '—')}</td>
+            <td>${date(item.event_date)}</td>
+            <td>${escapeHtml(item.duration || '—')}</td>
+            ${attachmentCell('training', item, item.title)}
+            ${statusCell(item.verification_status)}
+          </tr>`).join('')
+        : emptyRow(7, 'Belum ada data pelatihan & seminar.');
+
+      // Simpan daftar lampiran per item agar tombol "Lihat" bisa membukanya tanpa request ulang.
+      const attachmentIndex = new Map();
+      [['achievement', student.achievements], ['organization', student.organizations], ['training', student.trainings]]
+        .forEach(([kind, items]) => (items || []).forEach((item) => attachmentIndex.set(`${kind}:${item.id}`, item)));
+
+      const showDetailModal = () => {
+        const modal = openModal(`<div class="modal-head"><div><span class="modal-kicker">PROFIL MAHASISWA</span><h2>Detail mahasiswa</h2><p class="muted">Profil dan seluruh data pengajuan mahasiswa.</p></div><button class="modal-close" type="button" aria-label="Tutup">×</button></div>
+          <div class="student-detail-head"><div class="student-avatar student-detail-avatar">${avatar}</div><div><h3>${escapeHtml(student.name)}</h3><p class="muted">${escapeHtml(student.nim || '—')} · ${escapeHtml(student.study_program || 'Belum diisi')} · Angkatan ${student.generation || '—'}</p><p class="muted">${escapeHtml(student.email || '')}</p></div></div>
+          <div class="student-detail-stats"><span><b>${student.achievements?.length || 0}</b> Prestasi</span><span><b>${student.organizations?.length || 0}</b> Organisasi</span><span><b>${student.trainings?.length || 0}</b> Pelatihan & Seminar</span></div>
+          <section class="detail-section"><h3>Prestasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Prestasi</th><th>Kategori</th><th>Tingkat</th><th>Tahun</th><th>Peringkat</th><th>Lampiran</th><th>Status</th></tr></thead><tbody>${achievementRows}</tbody></table></div></section>
+          <section class="detail-section"><h3>Organisasi</h3><div class="detail-table-wrap"><table><thead><tr><th>Organisasi</th><th>Jabatan</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Lampiran</th><th>Status</th></tr></thead><tbody>${organizationRows}</tbody></table></div></section>
+          <section class="detail-section"><h3>Pelatihan &amp; Seminar</h3><div class="detail-table-wrap"><table><thead><tr><th>Kegiatan</th><th>Jenis</th><th>Penyelenggara</th><th>Tanggal</th><th>Durasi</th><th>Lampiran</th><th>Status</th></tr></thead><tbody>${trainingRows}</tbody></table></div></section>`);
+        modal.querySelector('.modal-close').addEventListener('click', closeModal);
+        modal.querySelectorAll('[data-detail-files]').forEach((btn) => btn.addEventListener('click', () => {
+          const item = attachmentIndex.get(btn.dataset.detailFiles);
+          if (item) openAttachmentDetail(btn.dataset.detailFiles.split(':')[0], item, btn.dataset.detailTitle, showDetailModal);
+        }));
+      };
+      showDetailModal();
     } catch (error) { toast(error.message, 'error'); }
   }
 
@@ -930,7 +1018,7 @@
               <td class="muted">${escapeHtml(row.study_program || '—')}</td>
               <td class="muted">${row.generation || '—'}</td>
               <td>${typeConfig.cell(row)}</td>
-              <td><div class="student-row-actions"><button class="btn small" type="button" data-detail="${row.id}">Detail</button><button class="btn ghost small favorite-btn" type="button" data-favorite="${row.id}" data-active="${row.is_favorite ? 'true' : 'false'}"><span class="favorite-star" aria-hidden="true">${row.is_favorite ? '★' : '☆'}</span> ${row.is_favorite ? 'Favorit' : 'Simpan'}</button><a class="btn ghost small" href="portfolio.html?u=${encodeURIComponent(row.slug)}" target="_blank" rel="noopener">Portofolio</a></div></td>
+              <td><div class="student-row-actions"><button class="btn small" type="button" data-detail="${row.id}">Detail</button><button class="btn small favorite-btn${row.is_favorite ? ' is-on' : ''}" type="button" data-favorite="${row.id}" data-active="${row.is_favorite ? 'true' : 'false'}" aria-pressed="${row.is_favorite ? 'true' : 'false'}" title="${row.is_favorite ? 'Hapus dari favorit' : 'Simpan sebagai favorit'}"><span class="favorite-star" aria-hidden="true">${row.is_favorite ? '★' : '☆'}</span> ${row.is_favorite ? 'Favorit' : 'Simpan'}</button><a class="btn ghost small" href="portfolio.html?u=${encodeURIComponent(row.slug)}" target="_blank" rel="noopener">Portofolio</a></div></td>
             </tr>`).join('')}</tbody>
           </table>
           <div class="pagination">
@@ -942,13 +1030,32 @@
           btn.addEventListener('click', () => { state.page = Number(btn.dataset.page); load(); }));
         body.querySelectorAll('[data-detail]').forEach((btn) => btn.addEventListener('click', () => openStudentDetail(Number(btn.dataset.detail))));
         body.querySelectorAll('[data-favorite]').forEach((btn) => btn.addEventListener('click', async () => {
+          const wasFavorite = btn.dataset.active === 'true';
+          btn.disabled = true;
           try {
-            const result = btn.dataset.active === 'true'
+            const result = wasFavorite
               ? await api.del(`/api/admin/students/${btn.dataset.favorite}/favorite`)
               : await api.post(`/api/admin/students/${btn.dataset.favorite}/favorite`);
-            if (result && result.logged === false) toast('Mahasiswa sudah ada di favorit.', 'info');
-            load();
-          } catch (error) { toast(error.message, 'error'); }
+            const nowFavorite = !wasFavorite;
+            // Perbarui tombol di tempat tanpa memuat ulang tabel.
+            btn.dataset.active = String(nowFavorite);
+            btn.classList.toggle('is-on', nowFavorite);
+            btn.setAttribute('aria-pressed', String(nowFavorite));
+            btn.title = nowFavorite ? 'Hapus dari favorit' : 'Simpan sebagai favorit';
+            btn.innerHTML = `<span class="favorite-star" aria-hidden="true">${nowFavorite ? '★' : '☆'}</span> ${nowFavorite ? 'Favorit' : 'Simpan'}`;
+            if (nowFavorite) {
+              if (result && result.logged === false) toast('Mahasiswa sudah ada di favorit.', 'info');
+              else toast('Mahasiswa disimpan ke favorit.', 'success');
+            } else {
+              toast('Mahasiswa dihapus dari favorit.', 'success');
+              // Pada filter "hanya favorit", baris yang dilepas tidak lagi cocok.
+              if (state.favorites_only) btn.closest('tr')?.remove();
+            }
+          } catch (error) {
+            toast(error.message, 'error');
+          } finally {
+            btn.disabled = false;
+          }
         }));
       } catch (error) { body.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`; }
     }
@@ -1614,6 +1721,145 @@
     load();
   };
 
+  /* ---------- PORTOFOLIO ---------- */
+  const L = (id, en) => (i18n.lang === 'en' ? en : id);
+  const portfolioPhoto = (photo) => (photo ? `${api.baseUrl}/uploads/${photo}` : '');
+  const openPortfolio = (slug) => window.open(`portfolio.html?u=${encodeURIComponent(slug)}`, '_blank', 'noopener');
+
+  function portfolioPagination(meta) {
+    return `<div class="pagination">
+      <span>${i18n.lang === 'en'
+        ? `${meta.total} items · page ${meta.page}/${meta.pages || 1}`
+        : `${meta.total} data · hal ${meta.page}/${meta.pages || 1}`}</span>
+      <button type="button" data-page="${meta.page - 1}" ${meta.has_prev ? '' : 'disabled'}>‹</button>
+      <button type="button" data-page="${meta.page + 1}" ${meta.has_next ? '' : 'disabled'}>›</button>
+    </div>`;
+  }
+
+  function bindPortfolioPagination(root, onChange) {
+    root.querySelectorAll('[data-page]').forEach((btn) => {
+      btn.addEventListener('click', () => onChange(Number(btn.dataset.page)));
+    });
+  }
+
+  function portfolioCard(item) {
+    const photo = portfolioPhoto(item.photo);
+    const initial = (item.full_name || '?').trim().charAt(0).toUpperCase();
+    const favorite = Boolean(item.is_favorite);
+    const favoriteLabel = favorite ? L('Hapus dari favorit', 'Remove from favorites') : L('Tandai favorit', 'Mark as favorite');
+    const count = Number(item.verified_achievements) || 0;
+    return `<article class="pf-card">
+      <div class="pf-card-head">
+        <span class="pf-avatar">${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" />` : escapeHtml(initial)}</span>
+        <div class="pf-identity">
+          <b>${escapeHtml(item.full_name)}</b>
+          <span class="muted">${escapeHtml(item.nim || '—')}${item.study_program ? ` · ${escapeHtml(item.study_program)}` : ''}</span>
+        </div>
+        <button class="pf-star${favorite ? ' is-on' : ''}" type="button" data-favorite="${item.user_id}" aria-pressed="${favorite}" aria-label="${escapeHtml(favoriteLabel)}" title="${escapeHtml(favoriteLabel)}">
+          <svg class="ico" aria-hidden="true"><use href="#i-star"/></svg>
+        </button>
+      </div>
+      ${item.bio ? `<p class="pf-bio">${escapeHtml(item.bio)}</p>` : ''}
+      <div class="pf-card-meta">
+        <span class="badge badge-verified">${i18n.lang === 'en' ? `${count} verified achievements` : `${count} prestasi terverifikasi`}</span>
+      </div>
+      <div class="pf-card-actions">
+        <button class="btn small" type="button" data-open-portfolio="${escapeHtml(item.slug)}">Buka portofolio <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+    </article>`;
+  }
+
+  function bindPortfolioCards(root, mode, reload) {
+    root.querySelectorAll('[data-open-portfolio]').forEach((btn) => {
+      btn.addEventListener('click', () => openPortfolio(btn.dataset.openPortfolio));
+    });
+    root.querySelectorAll('[data-favorite]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const wasFavorite = btn.classList.contains('is-on');
+        btn.disabled = true;
+        try {
+          if (wasFavorite) await api.del(`/api/student-portfolio/favorites/${btn.dataset.favorite}`);
+          else await api.post(`/api/student-portfolio/favorites/${btn.dataset.favorite}`);
+          const nowFavorite = !wasFavorite;
+          btn.classList.toggle('is-on', nowFavorite);
+          btn.setAttribute('aria-pressed', String(nowFavorite));
+          const label = nowFavorite ? L('Hapus dari favorit', 'Remove from favorites') : L('Tandai favorit', 'Mark as favorite');
+          btn.setAttribute('aria-label', label);
+          btn.title = label;
+          toast(L(nowFavorite ? 'Portofolio ditambahkan ke favorit.' : 'Portofolio dihapus dari favorit.',
+                  nowFavorite ? 'Portfolio added to favorites.' : 'Portfolio removed from favorites.'), 'success');
+          if (mode === 'favorites' && !nowFavorite) reload();
+        } catch (error) {
+          toast(error.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  function portfolioBrowser(mode) {
+    return async () => {
+      const isFavorites = mode === 'favorites';
+      const state = { page: 1, search: '' };
+      greeting.textContent = isFavorites
+        ? L('Portofolio mahasiswa lain yang Anda tandai favorit.', 'Other students’ portfolios you marked as favorite.')
+        : L('Jelajahi portofolio mahasiswa lain yang dibagikan secara publik.', 'Explore other students’ publicly shared portfolios.');
+      host.innerHTML = `
+        <section class="panel accent">
+          <div class="panel-head">
+            <div><h2>${isFavorites ? 'Portofolio Favorit' : 'Portofolio Publik'}</h2><p class="muted">${isFavorites ? 'Portofolio mahasiswa lain yang Anda tandai favorit.' : 'Jelajahi portofolio mahasiswa lain yang dibagikan secara publik.'}</p></div>
+          </div>
+          ${isFavorites ? '' : `<div class="filters portfolio-filters">
+            <div class="search-wrap">
+              <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+              <input type="text" id="pf-search" placeholder="Cari nama, NIM, atau program studi..." aria-label="Cari portofolio" />
+            </div>
+          </div>`}
+          <div id="pf-grid"></div>
+        </section>`;
+
+      const grid = document.getElementById('pf-grid');
+
+      async function load() {
+        grid.innerHTML = `<div class="empty">${L('Memuat...', 'Loading...')}</div>`;
+        const params = new URLSearchParams({ page: state.page, per_page: 9 });
+        if (!isFavorites && state.search) params.set('search', state.search);
+        const endpoint = isFavorites ? '/api/student-portfolio/favorites' : '/api/student-portfolio';
+        try {
+          const data = await api.get(`${endpoint}?${params}`);
+          if (!data.items.length) {
+            grid.innerHTML = `<div class="empty">${isFavorites
+              ? 'Belum ada portofolio favorit. Tandai portofolio di halaman Portofolio Publik.'
+              : 'Belum ada portofolio publik yang cocok.'}</div>`;
+            translateAdminDOM();
+            return;
+          }
+          grid.innerHTML = `<div class="pf-grid">${data.items.map(portfolioCard).join('')}</div>${portfolioPagination(data.meta)}`;
+          bindPortfolioPagination(grid, (page) => { state.page = page; load(); });
+          bindPortfolioCards(grid, mode, load);
+          translateAdminDOM();
+        } catch (error) {
+          grid.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+        }
+      }
+
+      if (!isFavorites) {
+        const searchInput = document.getElementById('pf-search');
+        searchInput.addEventListener('input', () => {
+          state.search = searchInput.value.trim();
+          state.page = 1;
+          clearTimeout(load._t);
+          load._t = setTimeout(load, 300);
+        });
+      }
+      load();
+    };
+  }
+
+  routes['portofolio-publik'] = portfolioBrowser('public');
+  routes['portofolio-favorit'] = portfolioBrowser('favorites');
+
   /* ---------- AKTIVITAS ---------- */
   routes.aktivitas = async () => {
     greeting.textContent = 'Jejak aksi penting di dalam sistem.';
@@ -1826,7 +2072,8 @@
     try { return localStorage.getItem(SIDEBAR_KEY) === '1'; } catch { return false; }
   }
 
-  const navLinks = [...document.querySelectorAll('#side-nav a')];
+  // Termasuk tombol induk grup Portofolio agar tooltip rail tetap bekerja.
+  const navLinks = [...document.querySelectorAll('#side-nav a, #side-nav .nav-parent')];
 
   /* ---------- Indikator highlight geser di sidebar ---------- */
   const sideNav = document.getElementById('side-nav');
@@ -1847,8 +2094,21 @@
     if (!sideNav) return;
     const indicator = ensureNavIndicator();
     if (!indicator) return;
-    const active = sideNav.querySelector('a.active');
+    let active = sideNav.querySelector('a.active');
     if (!active) { indicator.classList.remove('is-ready'); return; }
+    // Di rail sidebar atau saat cabang portofolio ditutup, highlight pakai tombol induknya.
+    const group = active.closest('.nav-group');
+    const groupCollapsed = Boolean(group && !group.classList.contains('is-open'));
+    let onParent = false;
+    if (!active.offsetWidth || groupCollapsed) {
+      const parent = group?.querySelector('.nav-parent');
+      if (parent && parent.offsetWidth) { active = parent; onParent = true; }
+    }
+    // Tandai grup yang tombol induknya sedang memakai pill highlight putih.
+    sideNav.querySelectorAll('.nav-group.is-parent-active').forEach((el) => {
+      if (el !== group || !onParent) el.classList.remove('is-parent-active');
+    });
+    if (group) group.classList.toggle('is-parent-active', onParent);
     const useAnim = animate && navIndicatorInit;
     if (!useAnim) indicator.style.transition = 'none';
     indicator.style.left = `${active.offsetLeft}px`;
@@ -1961,6 +2221,46 @@
   const shellEl = document.getElementById('shell');
   if (shellEl) shellEl.classList.add('no-anim');
   applySidebarState(readSidebarPref());
+
+  /* ---------- Grup menu Portofolio (Portofolio Publik / Favorit) ---------- */
+  const PORTFOLIO_OPEN_KEY = 'archievo_admin_portfolio_open';
+  const portfolioGroup = document.getElementById('nav-portofolio-group');
+  const portfolioParent = document.getElementById('nav-portfolio-toggle');
+  const portfolioSub = document.getElementById('nav-portofolio-sub');
+
+  function setPortfolioGroup(open) {
+    if (!portfolioGroup || !portfolioParent || !portfolioSub) return;
+    portfolioGroup.classList.toggle('is-open', open);
+    portfolioSub.setAttribute('aria-hidden', String(!open));
+    portfolioParent.setAttribute('aria-expanded', String(open));
+    trackNavIndicator();
+  }
+
+  function syncPortfolioGroup(view) {
+    if (!portfolioGroup) return;
+    const isPortfolio = view === 'portofolio-publik' || view === 'portofolio-favorit';
+    portfolioGroup.classList.toggle('is-active', isPortfolio);
+    if (isPortfolio && !portfolioGroup.classList.contains('is-open')) setPortfolioGroup(true);
+  }
+
+  if (portfolioParent) {
+    let storedOpen = true;
+    try { storedOpen = localStorage.getItem(PORTFOLIO_OPEN_KEY) !== '0'; } catch { /* diamkan */ }
+    setPortfolioGroup(storedOpen);
+    portfolioParent.addEventListener('click', () => {
+      // Di mode rail, buka sidebar dulu agar cabang portofolio terlihat.
+      if (shellEl && shellEl.classList.contains('sidebar-collapsed') && desktopQuery.matches) {
+        applySidebarState(false);
+        try { localStorage.setItem(SIDEBAR_KEY, '0'); } catch { /* diamkan */ }
+        setPortfolioGroup(true);
+        return;
+      }
+      const open = !portfolioGroup.classList.contains('is-open');
+      setPortfolioGroup(open);
+      try { localStorage.setItem(PORTFOLIO_OPEN_KEY, open ? '1' : '0'); } catch { /* diamkan */ }
+    });
+  }
+
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (shellEl) shellEl.classList.remove('no-anim');
   }));

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -39,7 +39,7 @@
     <a class="institution-brand" href="#top" aria-label="UIN Jakarta dan Archievo">
       <img src="asset gambar/LOGO_UIN.png" alt="Logo UIN Jakarta" width="42" height="46" />
       <span class="brand-divider" aria-hidden="true"></span>
-      <span class="archievo-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <img class="archievo-logo" src="asset gambar/LOGO_FST.jpeg" alt="Logo FST UIN Jakarta" width="38" height="38" />
       <span class="archievo-name">archievo<small>STUDENT PORTFOLIO SYSTEM</small></span>
     </a>
     <nav class="main-nav" aria-label="Navigasi utama">
@@ -89,7 +89,7 @@
     </section>
 
     <section class="auth-card" aria-labelledby="auth-title">
-      <div class="card-brand"><span class="mini-symbol"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg></span><span>archievo</span></div>
+      <div class="card-brand"><img class="card-logo" src="asset gambar/LOGO_FST.jpeg" alt="Logo FST UIN Jakarta" width="26" height="26" /><span>archievo</span></div>
       <div class="auth-heading">
         <h2 id="auth-title">Mulai perjalananmu.</h2>
         <p class="subheading">Masuk atau buat akun untuk mengelola portofolio akademikmu.</p>
@@ -98,7 +98,6 @@
         <button class="tab active" data-mode="signin" role="tab" id="tab-signin" aria-selected="true" aria-controls="auth-form">Masuk</button><button class="tab" data-mode="signup" role="tab" id="tab-signup" aria-selected="false" aria-controls="auth-form">Daftar</button>
       </div>
       <form id="auth-form" role="tabpanel" aria-labelledby="tab-signin">
-        <div class="role-select hidden" id="role-select" role="radiogroup" aria-labelledby="role-label"><p id="role-label">Masuk sebagai</p><div class="role-options"><label class="role-option selected"><input type="radio" name="role" value="mahasiswa" checked><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><b>Mahasiswa</b></label><label class="role-option" id="admin-role-option"><input type="radio" name="role" value="admin"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg><b>Admin</b></label></div></div>
         <div class="field signup-only hidden"><label for="name">Nama lengkap</label><div class="input-wrap"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg><input id="name" name="name" type="text" placeholder="Masukkan nama lengkap" autocomplete="name" /></div></div>
         <div class="field"><label for="email">Email</label><div class="input-wrap"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><input id="email" name="email" type="email" placeholder="nama@email.com" autocomplete="email" required /></div></div>
         <div class="field signup-only hidden"><label for="nim">NIM</label><div class="input-wrap"><svg class="ico" aria-hidden="true"><use href="#i-idcard"/></svg><input id="nim" name="nim" type="text" placeholder="Masukkan NIM" inputmode="numeric" /></div></div>
@@ -114,6 +113,6 @@
 
   <footer class="bottom-info"><span class="copyright">© 2024 Archievo · UIN Syarif Hidayatullah Jakarta</span><span class="footer-links"><a href="#privacy" data-aux="privacy" aria-controls="privacy-panel" aria-expanded="false">Kebijakan Privasi</a><a href="#contact" data-aux="help" aria-controls="help-panel" aria-expanded="false">Bantuan</a></span></footer>
   <script src="api-client.js"></script>
-  <script src="script.js?v=7"></script>
+  <script src="script.js?v=11"></script>
 </body>
 </html>

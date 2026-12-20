@@ -257,17 +257,108 @@ const copy = {
   }
 };
 
+const heroTitle = document.querySelector('.page-intro h1');
+const heroIntro = document.querySelector('.page-intro');
+let heroTypingPlayed = false;
+let heroTypingTimer;
+let heroIntroTimer;
+
+/* Paragraf lalu tagline muncul bergantian setelah judul selesai diketik. */
+function playHeroIntroSequence() {
+  if (!heroIntro) return;
+  requestAnimationFrame(() => {
+    heroIntro.classList.add('is-text-in');
+    heroIntroTimer = setTimeout(() => heroIntro.classList.add('is-line-in'), 640);
+  });
+}
+
+function resetHeroIntro(hideUntilTyped) {
+  clearTimeout(heroIntroTimer);
+  if (!heroIntro) return;
+  heroIntro.classList.remove('is-text-in', 'is-line-in');
+  heroIntro.classList.toggle('is-sequencing', hideUntilTyped);
+}
+
+/* Pecah judul hero (formatnya hanya teks + <br> + <em>) menjadi span per
+   karakter agar bisa dianimasikan mengetik tanpa menggeser tata letak. */
+function buildHeroChars(markup) {
+  const steps = [];
+  const lines = markup.split(/<br\s*\/?>/i);
+  heroTitle.textContent = '';
+  let afterPause = 0;
+  lines.forEach((line, lineIndex) => {
+    if (lineIndex) heroTitle.appendChild(document.createElement('br'));
+    const emMatch = line.match(/^<em>([\s\S]*)<\/em>$/i);
+    const parent = emMatch ? document.createElement('em') : heroTitle;
+    if (emMatch) heroTitle.appendChild(parent);
+    const text = emMatch ? emMatch[1] : line;
+    let skipWait = lineIndex > 0;
+    [...text].forEach((character) => {
+      if (/\s/.test(character)) {
+        parent.appendChild(document.createTextNode(character));
+        steps.push({ el: null, wait: 38 });
+        return;
+      }
+      const span = document.createElement('span');
+      span.className = 'type-char';
+      span.textContent = character;
+      parent.appendChild(span);
+      const wait = skipWait ? 280 : afterPause || 38;
+      skipWait = false;
+      afterPause = /[.!?,]/.test(character) ? 260 : 0;
+      steps.push({ el: span, wait });
+    });
+  });
+  return steps;
+}
+
+function setHeroTitle(markup, animate) {
+  if (!heroTitle) return;
+  clearTimeout(heroTypingTimer);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const steps = buildHeroChars(markup);
+  heroTitle.classList.remove('is-typing');
+  heroTitle.querySelectorAll('.type-char.is-visible, .type-char.is-current')
+    .forEach((el) => el.classList.remove('is-visible', 'is-current'));
+  if (!animate || reduce) {
+    resetHeroIntro(false);
+    return;
+  }
+
+  resetHeroIntro(true);
+  heroTitle.classList.add('is-typing');
+  let index = 0;
+  let previous = null;
+  const play = () => {
+    if (index >= steps.length) {
+      if (previous) previous.classList.remove('is-current');
+      playHeroIntroSequence();
+      return;
+    }
+    const step = steps[index++];
+    heroTypingTimer = setTimeout(() => {
+      if (step.el) {
+        if (previous) previous.classList.remove('is-current');
+        step.el.classList.add('is-visible', 'is-current');
+        previous = step.el;
+      }
+      play();
+    }, step.wait);
+  };
+  play();
+}
+
 function applyLanguage() {
   const t = copy[language];
   document.documentElement.lang = language;
   document.querySelectorAll('[data-panel]').forEach((link, index) => { link.textContent = t.nav[index]; });
-  document.querySelector('.page-intro h1').innerHTML = t.hero;
+  setHeroTitle(t.hero, !heroTypingPlayed);
+  heroTypingPlayed = true;
   document.querySelector('.intro-text').textContent = t.intro;
   document.querySelector('.intro-line').lastChild.textContent = ` ${t.introLine}`;
   document.getElementById('auth-title').textContent = t.heading;
   document.querySelector('.subheading').textContent = t.subheading;
   tabs.forEach((tab, index) => { tab.textContent = t.tabs[index]; });
-  document.querySelector('.role-option b').textContent = t.student;
   document.querySelector('label[for="name"]').textContent = t.name;
   document.querySelector('#name').placeholder = t.namePlaceholder;
   document.querySelector('label[for="email"]').textContent = t.email;
@@ -300,13 +391,9 @@ document.querySelector('.language')?.addEventListener('click', () => {
   applyLanguage();
 });
 
-const roleLabel = document.getElementById('role-label');
 const signupFields = document.querySelectorAll('.signup-only');
 const submitLabel = document.querySelector('.submit-label');
 const formFooter = document.getElementById('form-footer');
-const roleSelect = document.getElementById('role-select');
-const adminRoleOption = document.getElementById('admin-role-option');
-const roleRadios = document.querySelectorAll('input[name="role"]');
 const authForm = document.getElementById('auth-form');
 const errorBox = document.getElementById('form-error');
 const termsCheckbox = document.getElementById('terms');
@@ -321,19 +408,8 @@ function setMode(mode) {
     tab.setAttribute('aria-selected', String(active));
   });
   document.getElementById('auth-form')?.setAttribute('aria-labelledby', `tab-${mode}`);
-  if (roleLabel) roleLabel.textContent = signup ? copy[language].roleSignup : copy[language].roleSignin;
   signupFields.forEach(field => field.classList.toggle('hidden', !signup));
-  roleSelect.classList.toggle('hidden', !signup);
-
-  // PRD §4: registrasi hanya untuk mahasiswa, akun admin dibuat lewat seeder.
-  if (adminRoleOption) adminRoleOption.classList.toggle('hidden', signup);
-  if (signup) {
-    document.querySelector('input[name="role"][value="mahasiswa"]').checked = true;
-  }
-  document.querySelectorAll('.role-option').forEach(option => {
-    option.classList.toggle('selected', option.querySelector('input').checked);
-  });
-
+  // Peran akun ditentukan otomatis oleh backend dari email/password yang login.
   submitLabel.textContent = signup ? copy[language].submitSignup : copy[language].submitSignin;
   formFooter.innerHTML = signup
     ? `${copy[language].hasAccount} <button type="button" data-switch="signin">${copy[language].signinNow}</button>`
@@ -343,12 +419,6 @@ function setMode(mode) {
 }
 
 tabs.forEach(tab => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
-
-document.querySelectorAll('.role-option').forEach(option => option.addEventListener('click', () => {
-  document.querySelectorAll('.role-option').forEach(item => item.classList.remove('selected'));
-  option.classList.add('selected');
-  option.querySelector('input').checked = true;
-}));
 
 document.querySelector('.show-password')?.addEventListener('click', event => {
   const button = event.currentTarget;
@@ -421,6 +491,8 @@ authForm?.addEventListener('submit', async (event) => {
       : await client.api.post('/api/auth/login', { email, password }, { auth: false });
 
     client.auth.save(result);
+    // Setiap sesi login mahasiswa dimulai dengan cabang portofolio tertutup.
+    if (result.user.role === 'student') localStorage.removeItem('archievo_portfolio_open');
     // Bahasa akun dari database menjadi sumber utama setelah login.
     if (result.user.language === 'id' || result.user.language === 'en') {
       localStorage.setItem('archievo-language', result.user.language);

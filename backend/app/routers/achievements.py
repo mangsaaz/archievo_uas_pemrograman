@@ -75,7 +75,7 @@ def detail_achievement(achievement_id: int, user=Depends(current_user)):
 
 @router.put("/{achievement_id}")
 def update_achievement(achievement_id: int, data: AchievementIn, user=Depends(require_student)):
-    owned_record("achievements", achievement_id, user)
+    row = owned_record("achievements", achievement_id, user)
     execute(
         """update achievements set title=?, description=?, category=?, competition_level=?,
            organizer=?, achievement_date=?, year=?, rank=?, location=?,
@@ -97,7 +97,7 @@ def update_achievement(achievement_id: int, data: AchievementIn, user=Depends(re
 
 @router.delete("/{achievement_id}", status_code=204)
 def delete_achievement(achievement_id: int, user=Depends(current_user)):
-    owned_record("achievements", achievement_id, user)
+    row = owned_record("achievements", achievement_id, user)
     for doc in query_all(
         "select file_path from achievement_documents where achievement_id = ?", (achievement_id,)
     ):

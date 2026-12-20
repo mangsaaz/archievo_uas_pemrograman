@@ -1,19 +1,26 @@
 """Portofolio publik untuk mahasiswa: daftar, favorit, dan penandaan favorit."""
 from __future__ import annotations
 
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..db import execute, query_all, query_one
-from ..security import require_student
+from ..security import require_student_or_admin
 from ..services.helpers import log_activity, paginate
 
 router = APIRouter(prefix="/api/student-portfolio", tags=["Portofolio Mahasiswa"])
 
 # Kolom kartu portofolio yang dipakai halaman mahasiswa.
 PROFILE_COLUMNS = (
-    "p.user_id, p.full_name, p.slug, p.nim, p.study_program, p.photo, p.bio,"
+    "p.user_id, p.full_name, p.slug, p.nim, p.study_program, p.faculty, p.generation,"
+    " p.photo, p.bio, p.skills,"
     " (select count(*) from achievements a"
-    "  where a.user_id = p.user_id and a.verification_status = 'verified') as verified_achievements"
+    "  where a.user_id = p.user_id and a.verification_status = 'verified') as verified_achievements,"
+    " (select count(*) from organizations o"
+    "  where o.user_id = p.user_id and o.verification_status = 'verified') as verified_organizations,"
+    " (select count(*) from trainings t"
+    "  where t.user_id = p.user_id and t.verification_status = 'verified') as verified_trainings"
 )
 
 
@@ -24,6 +31,18 @@ def _favorite_ids(user_id: int) -> set[int]:
             "select target_user_id from portfolio_favorites where user_id=?", (user_id,)
         )
     }
+
+
+def _decode_profile_fields(rows: list[dict]) -> list[dict]:
+    for row in rows:
+        raw = row.get("skills")
+        try:
+            row["skills"] = json.loads(raw) if raw else []
+        except (TypeError, json.JSONDecodeError):
+            row["skills"] = []
+        if not isinstance(row["skills"], list):
+            row["skills"] = []
+    return rows
 
 
 def _mark_favorites(rows: list[dict], user_id: int) -> list[dict]:
@@ -38,7 +57,7 @@ def list_portfolios(
     page: int = Query(1, ge=1),
     per_page: int = Query(9, ge=1, le=50),
     search: str | None = None,
-    user=Depends(require_student),
+    user=Depends(require_student_or_admin),
 ):
     conditions = ["p.is_public = 1", "p.user_id <> ?"]
     params: list[object] = [user["id"]]
@@ -52,7 +71,7 @@ def list_portfolios(
         f"select count(*) as total from student_profiles p{where}",
         params, page, per_page,
     )
-    result["items"] = _mark_favorites(result["items"], user["id"])
+    result["items"] = _mark_favorites(_decode_profile_fields(result["items"]), user["id"])
     return result
 
 
@@ -60,7 +79,7 @@ def list_portfolios(
 def list_favorites(
     page: int = Query(1, ge=1),
     per_page: int = Query(9, ge=1, le=50),
-    user=Depends(require_student),
+    user=Depends(require_student_or_admin),
 ):
     base = (
         f"select {PROFILE_COLUMNS}, f.created_at as favorited_at"
@@ -75,13 +94,13 @@ def list_favorites(
         " where f.user_id = ? and p.is_public = 1"
     )
     result = paginate(base, count, [user["id"]], page, per_page)
-    for row in result["items"]:
+    for row in _decode_profile_fields(result["items"]):
         row["is_favorite"] = True
     return result
 
 
 @router.post("/favorites/{target_user_id}", status_code=201)
-def add_favorite(target_user_id: int, user=Depends(require_student)):
+def add_favorite(target_user_id: int, user=Depends(require_student_or_admin)):
     if target_user_id == user["id"]:
         raise HTTPException(status_code=400, detail="Tidak dapat menandai portofolio sendiri.")
     target = query_one(
@@ -109,7 +128,7 @@ def add_favorite(target_user_id: int, user=Depends(require_student)):
 
 
 @router.delete("/favorites/{target_user_id}", status_code=204)
-def remove_favorite(target_user_id: int, user=Depends(require_student)):
+def remove_favorite(target_user_id: int, user=Depends(require_student_or_admin)):
     existing = query_one(
         "select id from portfolio_favorites where user_id=? and target_user_id=?",
         (user["id"], target_user_id),

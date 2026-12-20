@@ -87,6 +87,13 @@ def require_admin(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any
     return user
 
 
+def require_student_or_admin(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    """Portofolio publik & favorit dapat diakses mahasiswa maupun admin."""
+    if user["role"] not in {"student", "admin"}:
+        raise HTTPException(status_code=403, detail="Akses ditolak.")
+    return user
+
+
 def owned_record(table: str, record_id: int, user: dict[str, Any]) -> dict[str, Any]:
     """Pastikan mahasiswa hanya mengakses datanya sendiri; admin bebas."""
     row = query_one(f"select * from {table} where id = ?", (record_id,))

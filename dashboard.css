@@ -154,19 +154,17 @@ svg.ico {
 .sidebar-collapsed .sidebar-toggle .toggle-open { display: none; }
 .sidebar-collapsed .sidebar-toggle .toggle-closed { display: block; }
 
-.sidebar .brand-mark {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 21px;
+.sidebar .brand-logo {
+  display: block;
+  width: 30px;
+  height: 30px;
   flex: none;
-  transform: skew(-12deg);
+  border-radius: 50%;
+  padding: 2px;
+  background: #fff;
+  object-fit: contain;
+  box-sizing: border-box;
 }
-
-.sidebar .brand-mark i { display: block; width: 4px; border-radius: 2px; background: var(--emerald); }
-.sidebar .brand-mark i:nth-child(1) { height: 11px; }
-.sidebar .brand-mark i:nth-child(2) { height: 17px; }
-.sidebar .brand-mark i:nth-child(3) { height: 22px; }
 .sidebar .brand-name { font: 800 20px/1 Manrope, sans-serif; letter-spacing: -1px; max-width: 200px; overflow: hidden; white-space: nowrap; transition: opacity .2s ease, max-width .30s var(--ease-out); }
 
 /* label kecil ala eyebrow landing */
@@ -409,7 +407,7 @@ svg.ico {
     gap: 12px;
     margin: 0 0 16px;
   }
-  .shell.sidebar-collapsed .brand-mark { margin: 0; }
+  .shell.sidebar-collapsed .brand-logo { margin: 0; }
   .shell.sidebar-collapsed .sidebar-toggle { margin: 0; width: 32px; height: 32px; }
 
   /* ikon nav di sumbu rail: pill persegi 40px, ikon tetap di kiri-tengah.
@@ -1267,7 +1265,15 @@ a.contact-value:hover { text-decoration: underline; }
 .student-filters .period-filter { min-width: 0 !important; width: 100%; }
 .student-row-actions { display: grid; grid-template-columns: 80px 108px 92px; align-items: center; gap: 7px; width: max-content; }
 .student-row-actions .btn { width: 100%; justify-content: center; white-space: nowrap; }
-.favorite-btn .favorite-star { color: #dc2626; }
+/* Simpan (belum favorit): tombol netral dengan bintang kosong. */
+.favorite-btn { background: #fff; color: var(--navy); border: 1px solid #dbe3ea; box-shadow: none; }
+.favorite-btn:hover { background: var(--surface-sunken); border-color: #c6d4de; color: var(--navy); transform: none; }
+.favorite-btn .favorite-star { color: #b9c6d2; font-size: 14px; line-height: 1; }
+/* Favorit (sudah ditekan): kuning aksen dengan bintang terisi. */
+.favorite-btn.is-on { background: var(--emerald); border-color: var(--emerald); color: var(--navy); box-shadow: 0 6px 14px -10px rgba(244, 191, 0, .9); }
+.favorite-btn.is-on:hover { background: #ddb000; border-color: #ddb000; color: var(--navy); }
+.favorite-btn.is-on .favorite-star { color: var(--navy); }
+.favorite-btn:disabled { opacity: .6; cursor: progress; }
 .activity-description-cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-width: 280px; }
 .activity-description-cell > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .activity-detail-btn { margin-left: 0; min-width: 72px; justify-content: center; }
@@ -1558,7 +1564,42 @@ td b { color: var(--navy); font-weight: 600; }
 .pf-card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .pf-card-actions { display: flex; }
 .pf-card-actions .btn { width: 100%; }
+.pf-card-faculty { margin: -2px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.pf-bio-empty { font-style: italic; opacity: .75; }
+.pf-skills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-skill { padding: 4px 8px; border-radius: 999px; background: #f1f6fa; color: #3c556a; font-size: 10.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.pf-skill-more { background: #fff5d6; color: #7a5c00; }
+.pf-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: auto; }
+.pf-stat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 4px 8px; border: 1px solid #edf2f6; border-radius: 10px; background: #f8fbfd; }
+.pf-stat b { color: var(--navy); font: 800 16px Manrope, 'DM Sans', sans-serif; line-height: 1; }
+.pf-stat span { color: var(--muted); font-size: 9.5px; font-weight: 700; letter-spacing: .03em; text-align: center; text-transform: uppercase; }
 @media (max-width: 620px) { .pf-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Marquee portofolio publik: kartu bergulir pelan ke kiri, bisa digeser. */
+.pf-marquee {
+  overflow: hidden;
+  margin: 0 -4px 16px;
+  padding: 6px 4px 14px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+}
+.pf-marquee.is-dragging { cursor: grabbing; }
+.pf-track { display: flex; gap: 14px; width: max-content; will-change: transform; }
+.pf-track .pf-card { flex: 0 0 auto; width: clamp(336px, 31vw, 392px); padding: 22px; gap: 13px; }
+.pf-track .pf-avatar { flex-basis: 52px; width: 52px; height: 52px; font-size: 19px; }
+.pf-track .pf-identity b { font-size: 16px; }
+.pf-track .pf-identity .muted { font-size: 12.5px; }
+.pf-track .pf-bio { font-size: 13px; }
+.pf-track .pf-card-faculty { font-size: 12.5px; }
+.pf-track .pf-skill { padding: 5px 10px; font-size: 11.5px; }
+.pf-track .pf-stat { padding: 11px 4px 10px; }
+.pf-track .pf-stat b { font-size: 18px; }
+.pf-track .pf-stat span { font-size: 10px; }
+.pf-marquee img { -webkit-user-drag: none; user-drag: none; pointer-events: none; }
 
 .empty b { color: var(--navy); }
 .empty br + * { margin-top: 4px; }
